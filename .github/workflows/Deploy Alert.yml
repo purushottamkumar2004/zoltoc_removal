@@ -1,0 +1,63 @@
+name: Deploy Alert
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate Version
+        shell: powershell
+        run: |
+          echo "VERSION=${{ github.sha }}" >> $env:GITHUB_ENV
+          echo "SHORT_VERSION=${{ github.sha }}" >> $env:GITHUB_ENV
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Java Version
+        run: java -version
+
+      - name: Maven Version
+        shell: cmd
+        run: |
+          mvn -version
+
+      - name: Build Project
+        shell: cmd
+        run: |
+          mvn clean package -DskipTests --batch-mode
+
+      - name: Verify JAR
+        shell: powershell
+        run: |
+          Get-ChildItem "${{ github.workspace }}\target"
+
+      - name: Check Runner User
+        shell: cmd
+        run: |
+          whoami
+
+      - name: Show Version
+        shell: powershell
+        run: |
+          Write-Host "Deploying Version: $env:VERSION"
+
+      - name: Deploy Alert
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass `
+            -File C:\CICDScripts\deploy-service.ps1 `
+            -ServiceName AlertService `
+            -JarPath C:\Microservices\Alert `
+            -NewJar "${{ github.workspace }}\target\alertService.jar" `
+            -HealthUrl "https://localhost:8084/actuator/health"
