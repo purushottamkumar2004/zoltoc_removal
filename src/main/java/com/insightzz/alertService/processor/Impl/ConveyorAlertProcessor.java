@@ -1,0 +1,540 @@
+package com.insightzz.alertService.processor.Impl;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.insightzz.alertService.client.ZoTokClient;
+import com.insightzz.alertService.dto.*;
+import com.insightzz.alertService.entity.AlertMasterEntity;
+import com.insightzz.alertService.entity.BotConfigurationEntity;
+import com.insightzz.alertService.entity.ConveyorAlertEntity;
+import com.insightzz.alertService.enums.ProductType;
+import com.insightzz.alertService.processor.AlertProcessor;
+import com.insightzz.alertService.repository.AlertMasterRepository;
+import com.insightzz.alertService.repository.BotConfigurationRepository;
+import com.insightzz.alertService.repository.ConveyorAlertRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class ConveyorAlertProcessor implements AlertProcessor {
+    private final ObjectMapper objectMapper;
+
+    private final AlertMasterRepository alertMasterRepository;
+
+    private final ConveyorAlertRepository conveyorAlertRepository;
+
+    private final BotConfigurationRepository botConfigurationRepository;
+
+    private final ZoTokClient zoTokClient;
+    @Transactional
+    @Override
+    public CreateAlertResponse createAlert(CreateAlertRequest request) {
+
+        try {
+
+            ConveyorAlertRequest conveyor =
+                    objectMapper.convertValue(
+                            request.getPayload(),
+                            ConveyorAlertRequest.class
+                    );
+
+            String alertId = UUID.randomUUID().toString();
+
+            AlertMasterEntity master = AlertMasterEntity.builder()
+                    .alertId(alertId)
+                    .product(ProductType.CONVEYOR)
+                    .projectLocation(request.getProjectLocation())
+                    .status("DETECTED")
+                    .build();
+
+            alertMasterRepository.save(master);
+
+            ConveyorAlertEntity entity =
+                    ConveyorAlertEntity.builder()
+                            .alertId(alertId)
+                            .assetId(String.valueOf(conveyor.getAssetId()))
+                            .plant(conveyor.getPlant())
+                            .defectType(conveyor.getDefectType())
+                            .defectSize(conveyor.getDefectSize())
+                            .defectSide(conveyor.getDefectSide())
+
+                            .defectImageUrl(conveyor.getDefectImageUrl())
+                            .status("DETECTED")
+                            .isAlertSync(1)
+                            .build();
+
+            conveyorAlertRepository.save(entity);
+
+            BotConfigurationEntity bot =
+                    botConfigurationRepository
+                            .findByProductAndProjectLocationAndActiveTrue(
+                                    ProductType.CONVEYOR,
+                                    request.getProjectLocation()
+                            )
+                            .orElseThrow(() ->
+                                    new RuntimeException("Bot Configuration Missing"));
+
+            Map<String, Object> vars = new HashMap<>();
+
+            vars.put("assetId", conveyor.getAssetId());
+            vars.put("plant", conveyor.getPlant());
+            vars.put("defectType", conveyor.getDefectType());
+            vars.put("defectSize", conveyor.getDefectSize());
+            vars.put("defectSide", conveyor.getDefectSide());
+           // vars.put("distance", conveyor.getDistance());
+            vars.put("time", conveyor.getCreateDateTime());
+            vars.put("defectImageUrl", conveyor.getDefectImageUrl());
+            vars.put("alert_id", alertId);
+
+            BotRequest botRequest =
+                    BotRequest.builder()
+                            .code(bot.getBotCode())
+                            .prefilledVariables(vars)
+                            .build();
+
+            ZoTokMessageRequest message =
+                    ZoTokMessageRequest.builder()
+                            .channelId(bot.getChannelId())
+                            .bot(botRequest)
+                            .build();
+
+            zoTokClient.sendMessage(message);
+
+            return CreateAlertResponse.builder()
+                    .status("SUCCESS")
+                    .message("Alert Created")
+                    .alertId(alertId)
+                    .build();
+
+        } catch (Exception ex) {
+
+            log.error(
+                    "Failed to create conveyor alert. ProjectLocation={}, Request={}",
+                    request.getProjectLocation(),
+                    request,
+                    ex
+            );
+
+            throw new RuntimeException("Failed to create conveyor alert", ex);
+        }
+    }
+
+    @Override
+    public AlertStatusResponse status(ActionStatusRequest request) {
+
+        ConveyorAlertEntity entity =
+                conveyorAlertRepository
+                        .findByAlertId(request.getAlertId())
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Alert not found : " + request.getAlertId()));
+
+        ActionSenderDTO sender =
+                ActionSenderDTO.builder()
+                        .name(entity.getActionSenderName())
+                        .empId(entity.getActionSenderPhone())
+                        .build();
+
+        return AlertStatusResponse.builder()
+                .alertId(entity.getAlertId())
+                .assetId(entity.getAssetId())
+                .plant(entity.getPlant())
+                .status(entity.getStatus())
+                .action(entity.getAction())
+                .actionTime(
+                        entity.getActionTime() == null
+                                ? null
+                                : entity.getActionTime().toString()
+                )
+                .actionSender(sender)
+                .build();
+    }
+
+    @Override
+    public AlertDetailsResponse details(ActionDetailsRequest request) {
+
+        ConveyorAlertEntity entity =
+                conveyorAlertRepository
+                        .findByAlertId(request.getAlertId())
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Alert not found : "
+                                                + request.getAlertId()));
+
+        ActionSenderDTO sender =
+                ActionSenderDTO.builder()
+                        .name(entity.getActionSenderName())
+                        .empId(entity.getActionSenderPhone())
+                        .build();
+
+        return AlertDetailsResponse.builder()
+
+                .alertId(entity.getAlertId())
+
+                .assetId(entity.getAssetId())
+
+                .plant(entity.getPlant())
+
+                .defectType(entity.getDefectType())
+
+                .defectSize(entity.getDefectSize())
+
+                .defectSide(entity.getDefectSide())
+
+               // .distance(entity.getDistance())
+
+                .status(entity.getStatus())
+
+                .action(entity.getAction())
+
+                .actionTime(
+                        entity.getActionTime() == null
+                                ? null
+                                : entity.getActionTime().toString()
+                )
+
+                .actionSender(sender)
+
+                .build();
+    }
+
+    @Override
+    public AlertHistoryResponse history(ActionHistoryRequest request) {
+
+        ConveyorAlertEntity entity =
+                conveyorAlertRepository
+                        .findByAlertId(request.getAlertId())
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Alert not found : "
+                                                + request.getAlertId()));
+
+        ActionSenderDTO sender =
+                ActionSenderDTO.builder()
+                        .name(entity.getActionSenderName())
+                        .empId(entity.getActionSenderPhone())
+                        .build();
+
+        return AlertHistoryResponse.builder()
+
+                        .alertId(entity.getAlertId())
+
+                        .assetId(entity.getAssetId())
+
+                        .plant(entity.getPlant())
+
+                        .action(entity.getAction())
+
+                        .status(entity.getStatus())
+
+                        .actionTime(
+                                entity.getActionTime() == null
+                                        ? null
+                                        : entity.getActionTime().toString())
+
+                        .completedTime(
+                                entity.getCompletedTime() == null
+                                        ? null
+                                        : entity.getCompletedTime().toString())
+
+                        .actionSender(sender)
+
+                        .build();
+
+
+    }
+
+    @Override
+    @Transactional
+    public ActionResponse action(ActionRequest request) {
+
+        ConveyorAlertEntity entity =
+                conveyorAlertRepository
+                        .findByAlertId(request.getAlertId())
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Alert not found : " + request.getAlertId()));
+
+        // Already processed?
+        if (!"DETECTED".equalsIgnoreCase(entity.getStatus())) {
+
+            return ActionResponse.builder()
+                    .status("IGNORED")
+                    .message("Action already processed")
+                    .assetId(entity.getAssetId())
+                    .alertId(entity.getAlertId())
+                    .build();
+        }
+
+        entity.setAction(request.getAction());
+
+        entity.setActionBy(request.getSessionId());
+
+        entity.setActionSenderName(
+                request.getActionSender().getName());
+
+        entity.setActionSenderPhone(
+                request.getActionSender().getEmpId());
+
+        entity.setStatus("ACTION_RECEIVED");
+
+        entity.setIsAlertSync(0);
+
+        entity.setActionTime(LocalDateTime.now());
+
+        conveyorAlertRepository.save(entity);
+
+        return ActionResponse.builder()
+                .status("SUCCESS")
+                .message("Action received successfully")
+                .assetId(entity.getAssetId())
+                .alertId(entity.getAlertId())
+                .build();
+    }
+
+    @Override
+    public PendingRaiseAlarmResponse pendingRaiseAlarm(String location) {
+
+        Optional<ConveyorAlertEntity> optional =
+                conveyorAlertRepository
+                        .findFirstByPlantAndIsAlertSyncOrderByActionTimeAsc(
+                                location,
+                                0
+                        );
+
+        if (optional.isEmpty()) {
+
+            return PendingRaiseAlarmResponse.builder()
+                    .status("NO_DATA")
+                    .build();
+        }
+
+        ConveyorAlertEntity entity = optional.get();
+
+        return PendingRaiseAlarmResponse.builder()
+
+                .status("SUCCESS")
+
+                .alertId(entity.getAlertId())
+
+                .assetId(entity.getAssetId())
+
+                .action(entity.getAction())
+
+                .action_sender_name(entity.getActionSenderName())
+
+                .action_time(entity.getActionTime())
+
+                .build();
+
+    }
+
+    @Override
+    @Transactional
+    public RaiseAlarmResponse raiseAlarm(RaiseAlarmRequest request) {
+
+        if (request.getAlertId() == null || request.getStatus() == null) {
+
+            return RaiseAlarmResponse.builder()
+                    .status("FAILURE")
+                   // .message("Missing parameters")
+                    .build();
+        }
+
+        if (!"SUCCESS".equalsIgnoreCase(request.getStatus())) {
+
+            log.warn("Raise Alarm FAILED | alertId={} | status={}",
+                    request.getAlertId(),
+                    request.getStatus());
+
+            return RaiseAlarmResponse.builder()
+                    .status("FAILURE")
+                   // .message("Alarm execution failed")
+                    .build();
+        }
+
+        ConveyorAlertEntity entity =
+                conveyorAlertRepository
+                        .findByAlertId(request.getAlertId())
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Alert not found : "
+                                                + request.getAlertId()));
+
+        if ("ACTION_COMPLETED".equalsIgnoreCase(entity.getStatus())) {
+
+            return RaiseAlarmResponse.builder()
+                    .status("SUCCESS")
+                   // .message("Alert already completed")
+                    .alertId(entity.getAlertId())
+                    .build();
+        }
+
+        entity.setStatus("ACTION_COMPLETED");
+
+        entity.setCompletedTime(LocalDateTime.now());
+
+        entity.setIsAlertSync(1);
+
+        conveyorAlertRepository.save(entity);
+
+        BotConfigurationEntity bot =
+
+                botConfigurationRepository
+
+                        .findByProductAndProjectLocationAndActiveTrue(
+
+                                ProductType.CONVEYOR,
+
+                                entity.getPlant()
+
+                        )
+
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Bot Configuration Missing"));
+
+        sendActionCompleted(entity, bot);
+
+        sendAlertClosed(entity, bot);
+
+        return RaiseAlarmResponse.builder()
+                .status("SUCCESS")
+               // .message("Alert finalized successfully")
+                .alertId(entity.getAlertId())
+                .build();
+    }
+
+    private void sendActionCompleted(
+            ConveyorAlertEntity entity,
+            BotConfigurationEntity bot) {
+
+        Map<String, Object> vars = new HashMap<>();
+
+        vars.put("action", entity.getAction());
+
+        vars.put("plant", entity.getPlant());
+
+        vars.put("assetId", entity.getAssetId());
+
+        vars.put("defectType", entity.getDefectType());
+
+        vars.put(
+                "time",
+                entity.getCompletedTime() == null
+                        ? null
+                        : entity.getCompletedTime().format(
+                        DateTimeFormatter.ofPattern(
+                                "dd/MM/yyyy HH:mm"))
+        );
+
+        vars.put("alert_id", entity.getAlertId());
+
+        vars.put("status", "Action Completed");
+
+        Map<String, Object> sender = new HashMap<>();
+
+        sender.put(
+                "name",
+                entity.getActionSenderName());
+
+        sender.put(
+                "empId",
+                entity.getActionSenderPhone());
+
+        vars.put(
+                "actionSender",
+                sender);
+
+        BotRequest botRequest =
+
+                BotRequest.builder()
+
+                        .code(bot.getBotCode())
+
+                        .prefilledVariables(vars)
+
+                        .build();
+
+        ZoTokMessageRequest message =
+
+                ZoTokMessageRequest.builder()
+
+                        .channelId(bot.getChannelId())
+
+                        .sessionId(entity.getActionBy())
+
+                        .bot(botRequest)
+
+                        .build();
+
+        zoTokClient.sendMessage(message);
+
+    }
+    private void sendAlertClosed(
+            ConveyorAlertEntity entity,
+            BotConfigurationEntity bot) {
+
+        Map<String, Object> vars = new HashMap<>();
+
+        vars.put("action", entity.getAction());
+
+        vars.put("plant", entity.getPlant());
+
+        vars.put("assetId", entity.getAssetId());
+
+        vars.put("defectType", entity.getDefectType());
+
+        vars.put(
+                "time",
+                entity.getCompletedTime() == null
+                        ? null
+                        : entity.getCompletedTime().format(
+                        DateTimeFormatter.ofPattern(
+                                "dd/MM/yyyy HH:mm:ss"))
+        );
+
+        vars.put("alert_id", entity.getAlertId());
+
+        vars.put("status", "Alert Closed");
+
+        Map<String, Object> sender = new HashMap<>();
+
+        sender.put(
+                "name",
+                entity.getActionSenderName());
+
+        sender.put(
+                "empId",
+                entity.getActionSenderPhone());
+
+        vars.put(
+                "actionSender",
+                sender);
+
+        BotRequest botRequest =
+                BotRequest.builder()
+                        .code(bot.getBotCode())
+                        .prefilledVariables(vars)
+                        .build();
+
+        ZoTokMessageRequest message =
+                ZoTokMessageRequest.builder()
+                        .channelId(bot.getChannelId())
+                        .sessionId(entity.getActionBy())
+                        .bot(botRequest)
+                        .build();
+
+        zoTokClient.sendMessage(message);
+    }
+}
