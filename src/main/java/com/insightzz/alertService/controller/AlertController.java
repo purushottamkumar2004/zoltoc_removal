@@ -58,16 +58,27 @@ public class AlertController {
 
     @GetMapping("/status")
     public ResponseEntity<AlertStatusResponse> status(
-            @RequestBody ActionStatusRequest request) {
+            @RequestParam String alertId,
+            @RequestParam String assetId) {
 
-        return ResponseEntity.ok(
-                alertService.status(request)
-        );
+        ActionStatusRequest request = new ActionStatusRequest();
+        request.setAlertId(alertId);
+        request.setAssetId(assetId);
+
+        log.info("{}", request);
+        log.info("AlertId={}", request.getAlertId());
+
+        return ResponseEntity.ok(alertService.status(request));
     }
 
     @GetMapping("/details")
     public ResponseEntity<AlertDetailsResponse> details(
-            @RequestBody ActionDetailsRequest request) {
+            @RequestParam String alertId,
+            @RequestParam String assetId) {
+
+        ActionDetailsRequest request = new ActionDetailsRequest();
+        request.setAlertId(alertId);
+        request.setAssetId(assetId);
 
         return ResponseEntity.ok(
                 alertService.details(request)
@@ -76,7 +87,12 @@ public class AlertController {
 
     @GetMapping("/history")
     public ResponseEntity<AlertHistoryResponse> history(
-            @RequestBody ActionHistoryRequest request) {
+            @RequestParam String alertId,
+            @RequestParam String assetId) {
+
+        ActionHistoryRequest request = new ActionHistoryRequest();
+        request.setAlertId(alertId);
+        request.setAssetId(assetId);
 
         return ResponseEntity.ok(
                 alertService.history(request)
