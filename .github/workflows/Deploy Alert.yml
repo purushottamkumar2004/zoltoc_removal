@@ -60,5 +60,5 @@ jobs:
             -ServiceName AlertService `
             -JarPath C:\Microservices\Alert `
 #            -NewJar "${{ github.workspace }}\target\alert-0.0.1-SNAPSHOT.jar" `
-            -NewJar "${{ github.workspace }}\target\alertService-0.0.1-SNAPSHOT.jar"
+            -NewJar "${{ github.workspace }}\target\alertService-0.0.1-SNAPSHOT.jar" `
             -HealthUrl "https://localhost:8084/actuator/health"
