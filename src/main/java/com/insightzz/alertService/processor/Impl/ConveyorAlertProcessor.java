@@ -92,11 +92,13 @@ public class ConveyorAlertProcessor implements AlertProcessor {
             vars.put("defectSize", conveyor.getDefectSize());
             vars.put("defectSide", conveyor.getDefectSide());
             vars.put("defectAlertReason", conveyor.getDefectReason());
+            log.info("Payload defectAlertReason = {}", conveyor.getDefectReason());
            // vars.put("distance", conveyor.getDistance());
             vars.put("time", conveyor.getCreateDateTime());
             vars.put("defectImageUrl", conveyor.getDefectImageUrl());
             vars.put("alert_id", alertId);
 
+            log.info("Payload Variable= {}", vars);
             BotRequest botRequest =
                     BotRequest.builder()
                             .code(bot.getBotCode())
