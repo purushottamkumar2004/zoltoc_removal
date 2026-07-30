@@ -67,7 +67,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
                             .defectType(conveyor.getDefectType())
                             .defectSize(conveyor.getDefectSize())
                             .defectSide(conveyor.getDefectSide())
-
+                            .defectReason(conveyor.getDefectReason())
                             .defectImageUrl(conveyor.getDefectImageUrl())
                             .status("DETECTED")
                             .isAlertSync(1)
@@ -91,6 +91,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
             vars.put("defectType", conveyor.getDefectType());
             vars.put("defectSize", conveyor.getDefectSize());
             vars.put("defectSide", conveyor.getDefectSide());
+            vars.put("defectAlertReason", conveyor.getDefectReason());
            // vars.put("distance", conveyor.getDistance());
             vars.put("time", conveyor.getCreateDateTime());
             vars.put("defectImageUrl", conveyor.getDefectImageUrl());

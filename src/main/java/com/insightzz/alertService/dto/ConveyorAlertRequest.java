@@ -18,7 +18,7 @@ public class ConveyorAlertRequest {
 
     private String defectSide;
 
-
+    private String defectReason;
 
     private String defectImageUrl;
 

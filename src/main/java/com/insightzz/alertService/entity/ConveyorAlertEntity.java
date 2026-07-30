@@ -37,6 +37,9 @@ public class ConveyorAlertEntity {
     @Column(name = "defect_side")
     private String defectSide;
 
+    @Column(name = "defect_reason")
+    private String defectReason;
+
     @Column(name = "distance")
     private String distance;
 
