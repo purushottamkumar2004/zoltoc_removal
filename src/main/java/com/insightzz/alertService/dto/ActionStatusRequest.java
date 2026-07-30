@@ -5,7 +5,7 @@ import lombok.Data;
 
 @Data
 public class ActionStatusRequest {
-    @JsonProperty("alert_id")
+    @JsonProperty("alertId")
     private String alertId;
     @JsonProperty("assetId")
     private String assetId;
