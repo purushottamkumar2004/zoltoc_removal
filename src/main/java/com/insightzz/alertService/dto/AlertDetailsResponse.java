@@ -13,6 +13,8 @@ public class AlertDetailsResponse {
 
     private String alertId;
 
+    private String productType;
+
     private String assetId;
 
     private String plant;

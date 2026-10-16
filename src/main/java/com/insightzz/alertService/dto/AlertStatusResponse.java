@@ -12,6 +12,8 @@ import lombok.NoArgsConstructor;
 public class AlertStatusResponse {
     private String alertId;
 
+    private String productType;
+
     private String assetId;
 
     private String plant;

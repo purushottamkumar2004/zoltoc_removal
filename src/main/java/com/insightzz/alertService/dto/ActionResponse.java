@@ -14,5 +14,7 @@ public class ActionResponse {
 
     private String assetId;
 
+    private String productType;
+
     private String alertId;
 }

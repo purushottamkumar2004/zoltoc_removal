@@ -23,6 +23,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.insightzz.alertService.enums.ProductType.CONVEYOR;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -52,7 +54,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
             AlertMasterEntity master = AlertMasterEntity.builder()
                     .alertId(alertId)
-                    .product(ProductType.CONVEYOR)
+                    .product(CONVEYOR)
                     .projectLocation(request.getProjectLocation())
                     .status("DETECTED")
                     .build();
@@ -78,7 +80,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
             BotConfigurationEntity bot =
                     botConfigurationRepository
                             .findByProductAndProjectLocationAndActiveTrue(
-                                    ProductType.CONVEYOR,
+                                    CONVEYOR,
                                     request.getProjectLocation()
                             )
                             .orElseThrow(() ->
@@ -97,6 +99,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
             vars.put("time", conveyor.getCreateDateTime());
             vars.put("defectImageUrl", conveyor.getDefectImageUrl());
             vars.put("alertId", alertId);
+            vars.put("PRODUCT_TYPE", ProductType.CONVEYOR.name());
 
             log.info("Payload Variable= {}", vars);
             BotRequest botRequest =
@@ -150,6 +153,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
         return AlertStatusResponse.builder()
                 .alertId(entity.getAlertId())
+                .productType(ProductType.CONVEYOR.name())
                 .assetId(entity.getAssetId())
                 .plant(entity.getPlant())
                 .status(entity.getStatus())
@@ -183,6 +187,8 @@ public class ConveyorAlertProcessor implements AlertProcessor {
         return AlertDetailsResponse.builder()
 
                 .alertId(entity.getAlertId())
+
+                .productType(ProductType.CONVEYOR.name())
 
                 .assetId(entity.getAssetId())
 
@@ -232,6 +238,8 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
                         .alertId(entity.getAlertId())
 
+                        .productType(ProductType.CONVEYOR.name())
+
                         .assetId(entity.getAssetId())
 
                         .plant(entity.getPlant())
@@ -275,6 +283,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
                     .status("IGNORED")
                     .message("Action already processed")
                     .assetId(entity.getAssetId())
+                    .productType(ProductType.CONVEYOR.name())
                     .alertId(entity.getAlertId())
                     .build();
         }
@@ -301,6 +310,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
                 .status("SUCCESS")
                 .message("Action received successfully")
                 .assetId(entity.getAssetId())
+                .productType(ProductType.CONVEYOR.name())
                 .alertId(entity.getAlertId())
                 .build();
     }
@@ -328,6 +338,8 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
                 .status("SUCCESS")
 
+                .productType(ProductType.CONVEYOR.name())
+
                 .alertId(entity.getAlertId())
 
                 .assetId(entity.getAssetId())
@@ -351,6 +363,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
             return RaiseAlarmResponse.builder()
                     .status("FAILURE")
                    // .message("Missing parameters")
+                    .productType(ProductType.CONVEYOR.name())
                     .build();
         }
 
@@ -362,6 +375,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
             return RaiseAlarmResponse.builder()
                     .status("FAILURE")
+                    .productType(ProductType.CONVEYOR.name())
                    // .message("Alarm execution failed")
                     .build();
         }
@@ -378,6 +392,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
             return RaiseAlarmResponse.builder()
                     .status("SUCCESS")
+                    .productType(ProductType.CONVEYOR.name())
                    // .message("Alert already completed")
                     .alertId(entity.getAlertId())
                     .build();
@@ -397,7 +412,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
                         .findByProductAndProjectLocationAndActiveTrue(
 
-                                ProductType.CONVEYOR,
+                                CONVEYOR,
 
                                 entity.getPlant()
 
@@ -413,6 +428,7 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
         return RaiseAlarmResponse.builder()
                 .status("SUCCESS")
+                .productType(ProductType.CONVEYOR.name())
                // .message("Alert finalized successfully")
                 .alertId(entity.getAlertId())
                 .build();
@@ -423,6 +439,8 @@ public class ConveyorAlertProcessor implements AlertProcessor {
             BotConfigurationEntity bot) {
 
         Map<String, Object> vars = new HashMap<>();
+
+        vars.put("PRODUCT_TYPE", ProductType.CONVEYOR.name());
 
         vars.put("action", entity.getAction());
 
@@ -489,6 +507,8 @@ public class ConveyorAlertProcessor implements AlertProcessor {
             BotConfigurationEntity bot) {
 
         Map<String, Object> vars = new HashMap<>();
+
+        vars.put("PRODUCT_TYPE", ProductType.CONVEYOR.name());
 
         vars.put("action", entity.getAction());
 

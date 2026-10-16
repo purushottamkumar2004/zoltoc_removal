@@ -13,6 +13,7 @@ public class RaiseAlarmResponse {
     private String status;
 
     //private String message;
+    private String productType;
 
     private String alertId;
 }

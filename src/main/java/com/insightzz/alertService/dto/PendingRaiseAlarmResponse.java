@@ -14,6 +14,8 @@ import java.time.LocalDateTime;
 public class PendingRaiseAlarmResponse {
     private String status;
 
+    private String productType;
+
     private String alertId;
 
     private String assetId;
