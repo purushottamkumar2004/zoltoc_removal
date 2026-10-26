@@ -8,5 +8,6 @@ public class RaiseAlarmRequest {
     private String location;
 
     private String status;
+    private String feedback;
 }
 

@@ -91,6 +91,8 @@ public class AlertServiceImpl implements AlertService {
                 .pendingRaiseAlarm(location);
     }
 
+
+
     @Override
     public RaiseAlarmResponse raiseAlarm(RaiseAlarmRequest request) {
 

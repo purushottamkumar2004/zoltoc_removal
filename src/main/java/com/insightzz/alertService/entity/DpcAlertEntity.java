@@ -94,4 +94,9 @@ public class DpcAlertEntity {
         updatedAt = LocalDateTime.now();
 
     }
+    @Column(name = "last_reminder_sent_at")
+    private LocalDateTime lastReminderSentAt;
+
+    @Column(name = "feedback", columnDefinition = "TEXT")
+    private String feedback;
 }
