@@ -343,7 +343,13 @@ public class DpcAlertProcessor implements AlertProcessor {
         vars.put("defectType", entity.getDefectType());
         vars.put("defectSide", entity.getDefectSide());
         vars.put("wheelNo", entity.getWheelCount());
-        vars.put("time", entity.getCreatedAt());
+        // Convert LocalDateTime to HH:mm String
+        String formattedTime = entity.getCreatedAt() != null
+                ? entity.getCreatedAt().format(
+                DateTimeFormatter.ofPattern("HH:mm"))
+                : "";
+
+        vars.put("time", formattedTime);
         vars.put("defectImageUrl", entity.getDefectImageUrl());
         vars.put("alertId", entity.getAlertId());
         vars.put("PRODUCT_TYPE", ProductType.DPC.name());
