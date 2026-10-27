@@ -1,5 +1,6 @@
 package com.insightzz.alertService.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
 @Getter
@@ -7,6 +8,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class ActionResponse {
     private String status;
 
@@ -17,4 +19,7 @@ public class ActionResponse {
     private String productType;
 
     private String alertId;
+
+    private String actionSenderName;
+    private String actionTime;
 }

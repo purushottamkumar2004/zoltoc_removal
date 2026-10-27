@@ -34,4 +34,21 @@ public interface DpcAlertRepository extends JpaRepository<DpcAlertEntity, Long> 
             @Param("createdCutoff") LocalDateTime createdCutoff,
             @Param("reminderCutoff") LocalDateTime reminderCutoff
     );
+
+    @Query("""
+        SELECT d
+        FROM DpcAlertEntity d
+        WHERE LOWER(d.action) = 'skip defect'
+          AND LOWER(d.defectType) = LOWER(:defectType)
+          AND LOWER(d.defectSide) = LOWER(:defectSide)
+          AND d.wheelCount = :wheelCount
+          AND d.actionTime <= :cutoffTime
+        ORDER BY d.actionTime DESC
+    """)
+    List<DpcAlertEntity> findPreviousSkippedDefects(
+            @Param("defectType") String defectType,
+            @Param("defectSide") String defectSide,
+            @Param("wheelCount") String wheelCount,
+            @Param("cutoffTime") LocalDateTime cutoffTime
+    );
 }

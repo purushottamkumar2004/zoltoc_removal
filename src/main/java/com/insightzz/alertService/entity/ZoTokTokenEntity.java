@@ -21,7 +21,7 @@ public class ZoTokTokenEntity {
     private Long id;
 
     @Lob
-    @Column(name = "access_token", nullable = false)
+    @Column(name = "access_token", nullable = false,length = 2048)
     private String accessToken;
 
     @Column(name = "expiry_time", nullable = false)

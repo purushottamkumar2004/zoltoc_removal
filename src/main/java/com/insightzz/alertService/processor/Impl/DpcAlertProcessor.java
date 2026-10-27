@@ -20,10 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 import static com.insightzz.alertService.enums.ProductType.CONVEYOR;
 import static com.insightzz.alertService.enums.ProductType.DPC;
@@ -41,19 +38,127 @@ public class DpcAlertProcessor implements AlertProcessor {
     private final BotConfigurationRepository botConfigurationRepository;
 
     private final ZoTokClient zoTokClient;
+//    @Transactional
+//    @Override
+//    public CreateAlertResponse createAlert(CreateAlertRequest request) {
+//        try {
+//
+//            DpcAlertRequest conveyor =
+//                    objectMapper.convertValue(
+//                            request.getPayload(),
+//                            DpcAlertRequest.class
+//                    );
+//
+//            String alertId = UUID.randomUUID().toString();
+//
+//            AlertMasterEntity master = AlertMasterEntity.builder()
+//                    .alertId(alertId)
+//                    .product(ProductType.DPC)
+//                    .projectLocation(request.getProjectLocation())
+//                    .status("DETECTED")
+//                    .build();
+//
+//            alertMasterRepository.save(master);
+//
+//            DpcAlertEntity entity =
+//                    DpcAlertEntity.builder()
+//                            .alertId(alertId)
+//                            .assetId(String.valueOf(conveyor.getAssetId()))
+//                            .plant(conveyor.getPlant())
+//                            .defectType(conveyor.getDefectType())
+//                          //  .defectSize(conveyor.getDefectSize())
+//                            .defectSide(conveyor.getDefectSide())
+//                          //  .defectReason(conveyor.getDefectReason())
+//                            .wheelCount(conveyor.getWheelCount())
+//                            .defectImageUrl(conveyor.getDefectImageUrl())
+//                            .status("DETECTED")
+//                            .isAlertSync(1)
+//                            .build();
+//
+//            dpcAlertRepository.save(entity);
+//
+//            BotConfigurationEntity bot =
+//                    botConfigurationRepository
+//                            .findByProductAndProjectLocationAndActiveTrue(
+//                                    ProductType.DPC,
+//                                    request.getProjectLocation()
+//                            )
+//                            .orElseThrow(() ->
+//                                    new RuntimeException("Bot Configuration Missing"));
+//
+//            Map<String, Object> vars = new HashMap<>();
+//
+//            vars.put("assetId", conveyor.getAssetId());
+//            vars.put("plant", conveyor.getPlant());
+//            vars.put("defectType", conveyor.getDefectType());
+//           // vars.put("defectSize", conveyor.getDefectSize());
+//            vars.put("defectSide", conveyor.getDefectSide());
+//           // vars.put("defectAlertReason", conveyor.getDefectReason());
+//           // log.info("Payload defectAlertReason = {}", conveyor.getDefectReason());
+//            // vars.put("distance", conveyor.getDistance());
+//            vars.put("wheelNo", conveyor.getWheelCount());
+//            vars.put(
+//                    "time",
+//                    conveyor.getCreateDateTime() == null
+//                            ? null
+//                            : LocalDateTime.parse(
+//                            conveyor.getCreateDateTime(),
+//                            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+//                    ).format(DateTimeFormatter.ofPattern("HH:mm"))
+//            );
+//            vars.put("defectImageUrl", conveyor.getDefectImageUrl());
+//            vars.put("alertId", alertId);
+//            vars.put("PRODUCT_TYPE", ProductType.DPC.name());
+//
+//            log.info("Payload Variable= {}", vars);
+//            BotRequest botRequest =
+//                    BotRequest.builder()
+//                            .code(bot.getBotCode())
+//                            .prefilledVariables(vars)
+//                            .build();
+//
+//            ZoTokMessageRequest message =
+//                    ZoTokMessageRequest.builder()
+//                            .channelId(bot.getChannelId())
+//                            .bot(botRequest)
+//                            .build();
+//
+//            zoTokClient.sendMessage(message);
+//
+//            return CreateAlertResponse.builder()
+//                    .status("SUCCESS")
+//                    .message("Alert Created")
+//                    .alertId(alertId)
+//                    .build();
+//
+//        } catch (Exception ex) {
+//
+//            log.error(
+//                    "Failed to create DPC alert. ProjectLocation={}, Request={}",
+//                    request.getProjectLocation(),
+//                    request,
+//                    ex
+//            );
+//
+//            throw new RuntimeException("Failed to create DPC alert", ex);
+//        }
+//    }
+
     @Transactional
     @Override
     public CreateAlertResponse createAlert(CreateAlertRequest request) {
-        try {
 
+        try {
             DpcAlertRequest conveyor =
                     objectMapper.convertValue(
                             request.getPayload(),
                             DpcAlertRequest.class
                     );
 
+            // Generate a new alert ID for the current detection.
             String alertId = UUID.randomUUID().toString();
 
+            // Save master alert.
             AlertMasterEntity master = AlertMasterEntity.builder()
                     .alertId(alertId)
                     .product(ProductType.DPC)
@@ -63,23 +168,53 @@ public class DpcAlertProcessor implements AlertProcessor {
 
             alertMasterRepository.save(master);
 
-            DpcAlertEntity entity =
-                    DpcAlertEntity.builder()
-                            .alertId(alertId)
-                            .assetId(String.valueOf(conveyor.getAssetId()))
-                            .plant(conveyor.getPlant())
-                            .defectType(conveyor.getDefectType())
-                          //  .defectSize(conveyor.getDefectSize())
-                            .defectSide(conveyor.getDefectSide())
-                          //  .defectReason(conveyor.getDefectReason())
-                            .wheelCount(conveyor.getWheelCount())
-                            .defectImageUrl(conveyor.getDefectImageUrl())
-                            .status("DETECTED")
-                            .isAlertSync(1)
-                            .build();
+            // Save current DPC defect.
+            DpcAlertEntity entity = DpcAlertEntity.builder()
+                    .alertId(alertId)
+                    .assetId(String.valueOf(conveyor.getAssetId()))
+                    .plant(conveyor.getPlant())
+                    .defectType(conveyor.getDefectType())
+                    .defectSide(conveyor.getDefectSide())
+                    .wheelCount(conveyor.getWheelCount())
+                    .defectImageUrl(conveyor.getDefectImageUrl())
+                    .status("DETECTED")
+                    .isAlertSync(1)
+                    .build();
 
             dpcAlertRepository.save(entity);
 
+            /*
+             * Find a previously skipped defect that matches:
+             * 1. defectType
+             * 2. defectSide
+             * 3. wheelCount
+             *
+             * It must have been skipped at least 3 days ago.
+             */
+          //  LocalDateTime cutoffTime = LocalDateTime.now().minusDays(3);
+            // Testing: 3 days and 30 minutes
+            LocalDateTime cutoffTime =
+                    LocalDateTime.now()
+                            //.minusDays(3)
+                            .minusMinutes(5);
+
+            List<DpcAlertEntity> previousSkipped =
+                    dpcAlertRepository.findPreviousSkippedDefects(
+                            conveyor.getDefectType(),
+                            conveyor.getDefectSide(),
+                            String.valueOf(conveyor.getWheelCount()),
+                            cutoffTime
+                    );
+
+            DpcAlertEntity previousSkip =
+                    previousSkipped.isEmpty()
+                            ? null
+                            : previousSkipped.get(0);
+
+            // False = new defect; true = re-alert after a previous skip.
+            boolean skipDefect = previousSkip != null;
+
+            // Find active DPC bot configuration.
             BotConfigurationEntity bot =
                     botConfigurationRepository
                             .findByProductAndProjectLocationAndActiveTrue(
@@ -87,36 +222,73 @@ public class DpcAlertProcessor implements AlertProcessor {
                                     request.getProjectLocation()
                             )
                             .orElseThrow(() ->
-                                    new RuntimeException("Bot Configuration Missing"));
+                                    new RuntimeException(
+                                            "Bot Configuration Missing"));
 
+            // Prepare ZoTok variables.
             Map<String, Object> vars = new HashMap<>();
 
             vars.put("assetId", conveyor.getAssetId());
             vars.put("plant", conveyor.getPlant());
             vars.put("defectType", conveyor.getDefectType());
-           // vars.put("defectSize", conveyor.getDefectSize());
             vars.put("defectSide", conveyor.getDefectSide());
-           // vars.put("defectAlertReason", conveyor.getDefectReason());
-           // log.info("Payload defectAlertReason = {}", conveyor.getDefectReason());
-            // vars.put("distance", conveyor.getDistance());
             vars.put("wheelNo", conveyor.getWheelCount());
-            vars.put("time", conveyor.getCreateDateTime());
+
+            vars.put(
+                    "time",
+                    formatCreateTime(conveyor.getCreateDateTime())
+            );
+
             vars.put("defectImageUrl", conveyor.getDefectImageUrl());
             vars.put("alertId", alertId);
             vars.put("PRODUCT_TYPE", ProductType.DPC.name());
 
-            log.info("Payload Variable= {}", vars);
-            BotRequest botRequest =
-                    BotRequest.builder()
-                            .code(bot.getBotCode())
-                            .prefilledVariables(vars)
-                            .build();
+            // Template selection flag.
+            vars.put("skipDefect", skipDefect);
 
-            ZoTokMessageRequest message =
-                    ZoTokMessageRequest.builder()
-                            .channelId(bot.getChannelId())
-                            .bot(botRequest)
-                            .build();
+            if (skipDefect) {
+
+                // Information about the previous skipped occurrence.
+                vars.put("previousAlertId", previousSkip.getAlertId());
+                vars.put("previousAction", previousSkip.getAction());
+                vars.put("skippedBy", previousSkip.getActionSenderName());
+
+                vars.put(
+                        "skippedDate",
+                        previousSkip.getActionTime() == null
+                                ? null
+                                : previousSkip.getActionTime().format(
+                                DateTimeFormatter.ofPattern(
+                                        "dd MMM yyyy"))
+                );
+
+                vars.put("reAlertTitle", "Still detected after skip");
+
+            } else {
+                // Do not populate previous-skip details for a new defect.
+                vars.put("previousAlertId", null);
+                vars.put("previousAction", null);
+                vars.put("skippedBy", null);
+                vars.put("skippedDate", null);
+                vars.put("reAlertTitle", null);
+            }
+
+            log.info(
+                    "DPC alert payload | alertId={} | skipDefect={} | previousAlertId={}",
+                    alertId,
+                    skipDefect,
+                    previousSkip == null ? null : previousSkip.getAlertId()
+            );
+
+            BotRequest botRequest = BotRequest.builder()
+                    .code(bot.getBotCode())
+                    .prefilledVariables(vars)
+                    .build();
+
+            ZoTokMessageRequest message = ZoTokMessageRequest.builder()
+                    .channelId(bot.getChannelId())
+                    .bot(botRequest)
+                    .build();
 
             zoTokClient.sendMessage(message);
 
@@ -138,6 +310,19 @@ public class DpcAlertProcessor implements AlertProcessor {
             throw new RuntimeException("Failed to create DPC alert", ex);
         }
     }
+
+    private String formatCreateTime(String createDateTime) {
+
+        if (createDateTime == null || createDateTime.isBlank()) {
+            return null;
+        }
+
+        return LocalDateTime.parse(
+                createDateTime,
+                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+        ).format(DateTimeFormatter.ofPattern("HH:mm"));
+    }
+
     // Public method: scheduler will call this method
     public void sendReminderNotification(
             DpcAlertEntity entity,
@@ -207,8 +392,17 @@ public class DpcAlertProcessor implements AlertProcessor {
             return ActionResponse.builder()
                     .status("IGNORED")
                     .message("Action already processed")
+                    .productType(ProductType.DPC.name())
                     .assetId(entity.getAssetId())
                     .alertId(entity.getAlertId())
+                    .actionSenderName(entity.getActionSenderName())
+                    .actionTime(
+                            entity.getActionTime() == null
+                                    ? null
+                                    : entity.getActionTime().format(
+                                    DateTimeFormatter.ofPattern(
+                                            "dd/MM/yyyy HH:mm"))
+                    )
                     .build();
         }
 
