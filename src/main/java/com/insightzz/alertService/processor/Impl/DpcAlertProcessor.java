@@ -401,7 +401,7 @@ public class DpcAlertProcessor implements AlertProcessor {
         // Already processed?
         if (!"DETECTED".equalsIgnoreCase(entity.getStatus())) {
 
-            return ActionResponse.builder()
+            ActionResponse response = ActionResponse.builder()
                     .status("IGNORED")
                     .message("Action already processed")
                     .productType(ProductType.DPC.name())
@@ -414,11 +414,12 @@ public class DpcAlertProcessor implements AlertProcessor {
                                     : entity.getActionTime().format(
                                     DateTimeFormatter.ofPattern(
                                             "dd MMM h:mm a",
-                                            Locale.ENGLISH
-                                    )
-                            )
+                                            Locale.ENGLISH))
                     )
                     .build();
+
+            log.info("DPC ActionResponse: {}", response);
+            return response;
         }
 
         entity.setAction(request.getAction());
@@ -437,14 +438,50 @@ public class DpcAlertProcessor implements AlertProcessor {
 
         entity.setActionTime(LocalDateTime.now());
 
+        LocalDateTime actionTime = LocalDateTime.now();
+        entity.setActionTime(actionTime);
+
         dpcAlertRepository.save(entity);
 
-        return ActionResponse.builder()
-                .status("SUCCESS")
-                .message("Action received successfully")
-                .assetId(entity.getAssetId())
-                .alertId(entity.getAlertId())
-                .build();
+        ActionResponse.ActionResponseBuilder responseBuilder =
+                ActionResponse.builder()
+                        .status("SUCCESS")
+                        .message("Action received successfully")
+                        .productType(ProductType.DPC.name())
+                        .assetId(entity.getAssetId())
+                        .alertId(entity.getAlertId());
+
+// Only for Skip Defect
+        if ("Skip Defect".equalsIgnoreCase(request.getAction())) {
+
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+            String skippedMessage =
+                    "Alarm skipped by " + entity.getActionSenderName()
+                            + "\n" + actionTime.format(formatter);
+
+            String returnMessage =
+                    "Returns " + actionTime.plusDays(3).format(
+                            DateTimeFormatter.ofPattern("dd MMM h:mm a", Locale.ENGLISH))
+                            + " if still seen";
+
+            responseBuilder.message(skippedMessage + "\n\n" + returnMessage);
+        }else if ("False Defect".equalsIgnoreCase(request.getAction())) {
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+            String falseDefectMessage =
+                    "Alarm marked false by " + entity.getActionSenderName()
+                            + "\n" + actionTime.format(formatter)
+                            + "\nSent to the Insightzz Vision Team for Review";
+
+            responseBuilder.message(falseDefectMessage);
+        }
+
+        ActionResponse response = responseBuilder.build();
+        log.info("DPC ActionResponse: {}", response);
+        return response;
+
     }
 
     @Override

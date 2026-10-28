@@ -113,7 +113,7 @@ public class ZoTokClient {
     ) {
 
         String token = getValidToken();
-        log.info("Authorization = Bearer {}", token);
+        //log.info("Authorization = Bearer {}", token);
         log.info("Payload = {}", request);
         try {
 
