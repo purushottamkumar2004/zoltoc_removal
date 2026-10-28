@@ -454,15 +454,35 @@ public class DpcAlertProcessor implements AlertProcessor {
 // Only for Skip Defect
         if ("Skip Defect".equalsIgnoreCase(request.getAction())) {
 
-            String returnMessage =
-                    "Returns " + actionTime.plusDays(3).format(
-                            DateTimeFormatter.ofPattern(
-                                    "dd MMM h:mm a",
-                                    Locale.ENGLISH
-                            )
-                    ) + " if still seen";
+//            String returnMessage =
+//                    "Returns " + actionTime.plusDays(3).format(
+//                            DateTimeFormatter.ofPattern(
+//                                    "dd MMM h:mm a",
+//                                    Locale.ENGLISH
+//                            )
+//                    ) + " if still seen";
+//
+//            responseBuilder.message(returnMessage);
+            BotConfigurationEntity bot =
 
-            responseBuilder.message(returnMessage);
+                    botConfigurationRepository
+
+                            .findByProductAndProjectLocationAndActiveTrue(
+
+                                    DPC,
+
+                                    entity.getPlant()
+
+                            )
+
+                            .orElseThrow(() ->
+                                    new RuntimeException(
+                                            "Bot Configuration Missing"));
+
+            // Fetch active DPC bot using your existing bot lookup logic
+        //    BotConfigurationEntity bot = /* existing DPC bot lookup */;
+
+            sendSkipDefectNotification(entity, bot);
 
         } else if ("False Defect".equalsIgnoreCase(request.getAction())) {
 
@@ -475,6 +495,63 @@ public class DpcAlertProcessor implements AlertProcessor {
         log.info("DPC ActionResponse: {}", response);
         return response;
 
+    }
+
+    private void sendSkipDefectNotification(
+            DpcAlertEntity entity,
+            BotConfigurationEntity bot) {
+
+        Map<String, Object> vars = new HashMap<>();
+
+        // Action date and time
+        vars.put(
+                "time",
+                entity.getActionTime() == null
+                        ? null
+                        : entity.getActionTime().format(
+                        DateTimeFormatter.ofPattern(
+                                "dd MMM h:mm a",
+                                Locale.ENGLISH
+                        )
+                )
+        );
+
+        // Return time: 3 days after Skip Defect action
+        vars.put(
+                "returnTime",
+                entity.getActionTime() == null
+                        ? null
+                        : entity.getActionTime().plusDays(3).format(
+                        DateTimeFormatter.ofPattern(
+                                "dd MMM h:mm a",
+                                Locale.ENGLISH
+                        )
+                )
+        );
+
+        // Employee who skipped the defect
+       // vars.put("actionSenderName", entity.getActionSenderName());
+        Map<String, Object> sender = new HashMap<>();
+
+        sender.put("name", entity.getActionSenderName());
+        sender.put("empId", entity.getActionSenderPhone());
+
+        vars.put("actionSender", sender);
+
+        BotRequest botRequest = BotRequest.builder()
+                .code(bot.getBotCode())
+                .prefilledVariables(vars)
+                .build();
+
+        ZoTokMessageRequest message = ZoTokMessageRequest.builder()
+                .channelId(bot.getChannelId())
+                .sessionId(entity.getActionBy())
+                .bot(botRequest)
+                .build();
+
+        log.info("DPC Skip Defect Payload: {}", vars);
+
+        zoTokClient.sendMessage(message);
     }
 
     @Override
