@@ -259,7 +259,10 @@ public class DpcAlertProcessor implements AlertProcessor {
                                 ? null
                                 : previousSkip.getActionTime().format(
                                 DateTimeFormatter.ofPattern(
-                                        "dd MMM yyyy"))
+                                        "dd MMM h:mm a",
+                                        Locale.ENGLISH
+                                )
+                        )
                 );
 
                 vars.put("reAlertTitle", "Still detected after skip");
@@ -320,7 +323,9 @@ public class DpcAlertProcessor implements AlertProcessor {
         return LocalDateTime.parse(
                 createDateTime,
                 DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-        ).format(DateTimeFormatter.ofPattern("HH:mm"));
+        ).format(
+                DateTimeFormatter.ofPattern("dd MMM h:mm a", Locale.ENGLISH)
+        );
     }
 
     // Public method: scheduler will call this method
@@ -346,7 +351,8 @@ public class DpcAlertProcessor implements AlertProcessor {
         // Convert LocalDateTime to HH:mm String
         String formattedTime = entity.getCreatedAt() != null
                 ? entity.getCreatedAt().format(
-                DateTimeFormatter.ofPattern("HH:mm"))
+                DateTimeFormatter.ofPattern(
+                        "dd MMM h:mm a", Locale.ENGLISH))
                 : "";
 
         vars.put("time", formattedTime);
@@ -407,7 +413,10 @@ public class DpcAlertProcessor implements AlertProcessor {
                                     ? null
                                     : entity.getActionTime().format(
                                     DateTimeFormatter.ofPattern(
-                                            "dd/MM/yyyy HH:mm"))
+                                            "dd MMM h:mm a",
+                                            Locale.ENGLISH
+                                    )
+                            )
                     )
                     .build();
         }
@@ -575,7 +584,10 @@ public class DpcAlertProcessor implements AlertProcessor {
                         ? null
                         : entity.getCompletedTime().format(
                         DateTimeFormatter.ofPattern(
-                                "dd/MM/yyyy HH:mm"))
+                                "dd MMM h:mm a",
+                                Locale.ENGLISH
+                        )
+                )
         );
 
         vars.put(
