@@ -454,28 +454,21 @@ public class DpcAlertProcessor implements AlertProcessor {
 // Only for Skip Defect
         if ("Skip Defect".equalsIgnoreCase(request.getAction())) {
 
-            DateTimeFormatter formatter =
-                    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
-            String skippedMessage =
-                    "Alarm skipped by " + entity.getActionSenderName()
-                            + "\n" + actionTime.format(formatter);
-
             String returnMessage =
                     "Returns " + actionTime.plusDays(3).format(
-                            DateTimeFormatter.ofPattern("dd MMM h:mm a", Locale.ENGLISH))
-                            + " if still seen";
+                            DateTimeFormatter.ofPattern(
+                                    "dd MMM h:mm a",
+                                    Locale.ENGLISH
+                            )
+                    ) + " if still seen";
 
-            responseBuilder.message(skippedMessage + "\n\n" + returnMessage);
-        }else if ("False Defect".equalsIgnoreCase(request.getAction())) {
-            DateTimeFormatter formatter =
-                    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-            String falseDefectMessage =
-                    "Alarm marked false by " + entity.getActionSenderName()
-                            + "\n" + actionTime.format(formatter)
-                            + "\nSent to the Insightzz Vision Team for Review";
+            responseBuilder.message(returnMessage);
 
-            responseBuilder.message(falseDefectMessage);
+        } else if ("False Defect".equalsIgnoreCase(request.getAction())) {
+
+            responseBuilder.message(
+                    "Sent to the Insightzz Vision Team for Review"
+            );
         }
 
         ActionResponse response = responseBuilder.build();

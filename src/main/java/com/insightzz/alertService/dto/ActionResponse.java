@@ -7,6 +7,7 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ActionResponse {
