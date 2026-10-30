@@ -436,7 +436,7 @@ public class DpcAlertProcessor implements AlertProcessor {
 
         entity.setIsAlertSync(0);
 
-        entity.setActionTime(LocalDateTime.now());
+        //entity.setActionTime(LocalDateTime.now());
 
         LocalDateTime actionTime = LocalDateTime.now();
         entity.setActionTime(actionTime);
@@ -449,7 +449,18 @@ public class DpcAlertProcessor implements AlertProcessor {
                         .message("Action received successfully")
                         .productType(ProductType.DPC.name())
                         .assetId(entity.getAssetId())
-                        .alertId(entity.getAlertId());
+                        .alertId(entity.getAlertId())
+                        .actionSenderName(entity.getActionSenderName())
+                        .actionTime(
+                                entity.getActionTime() == null
+                                        ? null
+                                        : entity.getActionTime().format(
+                                        DateTimeFormatter.ofPattern(
+                                                "dd MMM h:mm a",
+                                                Locale.ENGLISH
+                                        )
+                                )
+                        );
 
 // Only for Skip Defect
         if ("Skip Defect".equalsIgnoreCase(request.getAction())) {
