@@ -728,7 +728,21 @@ public class DpcAlertProcessor implements AlertProcessor {
         sender.put("empId", entity.getActionSenderPhone());
 
         vars.put("actionSender", sender);
+// Return time only for Skip Defect
+        if ("Skip Defect".equalsIgnoreCase(entity.getAction())) {
 
+            vars.put(
+                    "returnTime",
+                    entity.getActionTime() == null
+                            ? null
+                            : entity.getActionTime().plusDays(3).format(
+                            DateTimeFormatter.ofPattern(
+                                    "dd MMM h:mm a",
+                                    Locale.ENGLISH
+                            )
+                    )
+            );
+        }
         BotRequest botRequest = BotRequest.builder()
                 .code(bot.getBotCode())
                 .prefilledVariables(vars)
