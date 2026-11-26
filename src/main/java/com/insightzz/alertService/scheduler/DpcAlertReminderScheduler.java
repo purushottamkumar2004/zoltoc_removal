@@ -30,11 +30,10 @@ public class DpcAlertReminderScheduler {
     public void resendPendingDpcAlerts() {
 
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime reminderCutoff = now.minusDays(3);
         List<DpcAlertEntity> alerts =
                 dpcAlertRepository.findAlertsDueForReminder(
-                        reminderCutoff,
-                        reminderCutoff
+                        now.minusHours(4),
+                        now.minusHours(4)
                 );
 
         for (DpcAlertEntity entity : alerts) {
