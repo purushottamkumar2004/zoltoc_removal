@@ -1,0 +1,67 @@
+# Decisions log
+
+Format: `## D-<n> | <yyyy-mm> | <Accepted|Proposed|Superseded> | <title>` then why, what, consequences.
+Newest at the bottom. Never edit history: supersede with a new entry. Owned by MASTER.
+
+## D-001 | 2026-12 | Accepted | MASTER + role chats; the repo docs are the shared memory
+One MASTER chat owns docs/ and merges; role chats own one folder each and end with a HANDOFF;
+CONTRACTS.md is authoritative for every interface between folders. Why: chats share no memory.
+
+## D-002 | 2026-12 | Accepted | Config over code, no secrets in git
+Every deployment value comes from config; secrets live only on the machine or the server's secret store.
+
+## D-003 | 2026-11 | Accepted | Replace Zotoc with Meta WhatsApp Cloud API, called directly
+Why: no per-message markup, own control of templates and number, one setup for every product.
+What: the backend sends templates to Meta and receives button events on its own webhook.
+Consequence: we own template approvals, webhook uptime, tokens, quality rating.
+
+## D-004 | 2026-11 | Accepted | One Meta setup for the whole company
+One business portfolio (Insightzzaiml), one WhatsApp Business Account, one app (insightzz_alerter),
+billing in INR (Meta stops delivering non-INR accounts of Indian businesses from 1 Jan 2027).
+
+## D-005 | 2026-11 | Accepted | Button payload carries product, action and alert
+`<PRODUCT>|<ACTION>|<alertId>` set per message; one webhook routes every product by the prefix.
+
+## D-006 | 2026-11 | Accepted | Plant-facing APIs stay unchanged
+Sites keep their sync, pending-action and ACK calls (CONTRACTS 2); only the backend's WhatsApp leg changes.
+
+## D-007 | 2026-12 | Proposed | Provider switch per product and site
+Config key per product/site: `ZOTOC` or `META`. Switch-over = change the key for one site; rollback =
+change it back. Why: test one site while the others stay on Zotoc.
+
+## D-008 | 2026-12 | Proposed | Close an alert on any ACK
+The ACK endpoint closes the alert on SUCCESS and FAILURE and stores status + feedback. Why: a FAILURE
+ACK kept an alert pending and blocked every later button press for 12 days (Nov 2026).
+
+## D-009 | 2026-11 | Accepted | New WhatsApp number for Meta
++91 73910 11519 on Meta; Zotoc keeps +91 73910 24243 until it is switched off, so both can run in parallel.
+
+## D-010 | 2026-12 | Accepted | WhatsApp code in its own folder inside the backend app
+Why: keep the Meta code apart from the server backend without a second deployment.
+What: package `whatsapp/` inside the existing Spring app; it imports nothing from the rest of the
+backend; the two meet only through `AlertNotifier` and `ButtonActionListener` (CONTRACTS 6). One app,
+one deployment, the webhook served on the existing HTTPS host.
+Consequence: a WHATSAPP role chat owns that folder; BACKEND keeps the rest (config file, build file).
+
+## D-011 | 2026-12 | Accepted | Project repo = zoltoc_removal (the alertService)
+Q1 answered: the Zotoc calls live in the alertService, repo `purushottamkumar2004/zoltoc_removal`
+(Spring Boot 3.5, Java 17, base package `com.insightzz.alertService`). This project's docs/ go there.
+The main server backend (plant sync endpoints) is a separate service and is not changed.
+
+## D-012 | 2026-12 | Proposed | Deploy by tag, not by push to main
+Why: the "Deploy Alert" workflow deploys every push to `main` to production, so every merge by MASTER
+would go live untested on site. What: trigger the workflow on tags `v*` (and manual dispatch).
+Until F-D is done, MASTER treats every merge to `main` as a production deployment.
+
+## Open questions
+- **Q2**: Zotoc contract notice period.
+- **Q3**: Name and location of the second conveyor project (the code's `ProjectLocation` enum lists UTCL_DHAR and UTCL_DALLA: is it UTCL-Dalla?).
+- **Q4**: Who receives alerts per product and site? Today Zotoc's channel decides (`bot_configuration.channel_id`); our DB has no recipient list. Get the list from Zotoc before switching.
+- **Q5**: Privacy policy URL on the company website (needed to switch the Meta app to Live mode).
+- **Q6**: Should the plant code (`data_sync.py`, `plc_alarm.py`, conveyor sync) move into this repo?
+  Before that, the Azure storage connection string hardcoded in `data_sync.py` must move to config and
+  the exposed key must be rotated.
+- **Q7**: Who besides Zotoc calls `/api/alerts/action`, `/status`, `/details`, `/history`? If only Zotoc,
+  they can go after F11.
+- **Q8**: The re-alert-after-skip cutoff is 5 minutes in production (testing value): intended 3 days?
+- **Q9**: After Zotoc is off: remove `ZoTokClient`, `bot_configuration`, `zotok_token` and the Zotoc-only endpoints, or keep them as rollback for a while?
