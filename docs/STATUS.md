@@ -1,0 +1,39 @@
+# Project status
+
+Owned by MASTER; updated after every handoff and every real-world run. Last updated: 2026-12-07.
+
+## Current state (five lines)
+1. Goal: the 3 live projects alert through Meta WhatsApp Cloud API instead of Zotoc; Zotoc off by end of December 2026.
+2. The alertService (`zoltoc_removal`, Spring Boot) sends every WhatsApp message through Zotoc's bot API (`ZoTokClient`) and receives button presses on `/api/alerts/action`; plants poll it for actions and ACK (CONTRACTS 3).
+3. Code reviewed 2026-12-07 (F0): no tests beyond `contextLoads`, every push to `main` deploys to production, and secrets are committed in a public repo (F-S1, urgent).
+4. Meta: portfolio, WhatsApp account and number (+91 73910 11519) exist; verification in review; app in Development mode; payment, token, templates, webhook not done.
+5. Next: F-S1 now; then F-T and F-D so MASTER can test and merge safely; then F3-F5.
+
+## Tasks
+Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` = done;
+`F<n> (DROPPED by D-<n>)` = not done. Dates are the plan of 2026-12-01 (Mon-Fri, 25 Dec off).
+
+| Task | Owner chat | What | Done when |
+|---|---|---|---|
+| F0 (DONE 2026-12-07, code review) | setup chat | Read the alertService; CONTRACTS 1-5 confirmed against commit 9df4d90 | CONTRACTS marked CONFIRMED |
+| F-S1 (URGENT) | You + BACKEND + DEPLOY | Repo stays public (owner decision 2026-12-07); `application.properties` holds the Azure MySQL user + password, the Zotoc `workspace-id`, `client-id` and `signature`, and (commented) an old local DB password: env vars on the server first, then code reads `${...}`, then rotate (DB password; Zotoc signature if Zotoc allows); restrict actuator to `health` (now `*`). Git history is public and keeps the old values, so rotation is mandatory | No secret in `main`; old DB password no longer works; service still healthy |
+| F-T | BACKEND | Tests runnable without the production DB: a test profile (H2 or Testcontainers) so `./mvnw test` passes offline; first unit tests for `action`, `raiseAlarm`, `pendingRaiseAlarm` (DPC) | `./mvnw test` green on a machine with no Azure access |
+| F-D | BACKEND + DEPLOY | The workflow "Deploy Alert" deploys on every push to `main`: change it to deploy on tags `v*` (D-012) | A merge to `main` deploys nothing; pushing tag `v0.<n>` deploys |
+| F1 | META-SETUP (You) | Payment method in INR; app linked to the WhatsApp account of +91 73910 11519; hello_world from that number; system-user token into the server environment; Shubham as second admin | hello_world from +91 73910 11519 arrives (plan: by 11 Dec) |
+| F2 | META-SETUP (You) | Submit templates (CONTRACTS 9) | Templates APPROVED |
+| F3 | WHATSAPP | `whatsapp/api/` (CONTRACTS 6) + Meta sender implementing `AlertNotifier` for all 6 kinds (CONTRACTS 5, 7); recipients from config; unit tests with a mocked HTTP server | Request bodies match CONTRACTS 7; errors come back in `SendResult`; tests pass (plan: 2-9 Dec) |
+| F4 | WHATSAPP | Webhook (CONTRACTS 8): verify, signature, dedupe, payload -> `ButtonActionListener`; tests with Meta sample payloads | A sample tap calls the listener once with the right values; a bad signature is rejected |
+| F5 | BACKEND | Provider switch per product/location (D-007) at every `ZoTokClient.sendMessage` call (DPC + conveyor processors, reminder scheduler); implement `ButtonActionListener` via `AlertService.action`; config keys (CONTRACTS 10) | Provider ZOTOC: unchanged behaviour (tests); provider META: each kind reaches `AlertNotifier` (mock) |
+| F6 | BACKEND | ACK closes the alert on any status, stores status + feedback (D-008, CONTRACTS 3.4) | A FAILURE ACK no longer blocks the next pending action (test) |
+| F7 | DEPLOY (Shubham) | Release with F3-F6; webhook `/whatsapp/webhook` registered in the app (field `messages`); app to Live mode (Q5) | Meta verifies the webhook; a test tap reaches the service (plan: 10 Dec) |
+| F8 | You + WHATSAPP + BACKEND | End-to-end on the test number: each message kind, each button, plant ACK, bad signature, duplicate event | Checklist passes (plan: 14-15 Dec) |
+| F9 | SITE-Baga (You) | DPC UTCL-Baga provider = META, Zotoc kept as rollback | Alerts, reminders and all 3 buttons work through Meta for 3 working days (plan: 16-21 Dec) |
+| F10 | SITE-conveyor (You) | Both conveyor projects provider = META (Q3) | Same check (plan: 22-24 Dec) |
+| F11 | You + BACKEND | Zotoc off: provider META everywhere; contract closed (Q2); later remove `ZoTokClient`, `/action` endpoint, `bot_configuration`, `zotok_token` (Q9) | No traffic to Zotoc (plan: 28 Dec) |
+| F12 | BACKEND | Fix the testing value left in production: re-alert after skip uses a 5-minute cutoff (`minusMinutes(5)`, comment says 3 days) in `DpcAlertProcessor.createAlert` (Q8) | Cutoff from config, default 3 days; test |
+
+## Releases
+| Release | Who | What | Notes |
+|---|---|---|---|
+| R-v0.1 | You | F-S1, F-T, F-D merged: safe baseline, deploy by tag | tag on <commit> |
+| R-v0.2 | You | F3-F6 merged and green (provider still ZOTOC everywhere) | tag on <commit> |
