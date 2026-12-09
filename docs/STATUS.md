@@ -7,7 +7,7 @@ Owned by MASTER; updated after every handoff and every real-world run. Last upda
 2. The alertService (`zoltoc_removal`, Spring Boot) sends every WhatsApp message through Zotoc's bot API (`ZoTokClient`) and receives button presses on `/api/alerts/action`; plants poll it for actions and ACK (CONTRACTS 3).
 3. Safe baseline in v0.1 (c27cf0b): 8 offline tests (F-T), deploy only on tags (F-D). Nothing from this repo has ever been deployed: it has no online runner; production still runs the last deploy from MLIT18/AlertService.
 4. Meta: portfolio, WhatsApp account and number (+91 73910 11519) exist; verification in review; app in Development mode; payment, token, templates, webhook not done.
-5. Next: F12 (last code task), then release v0.2; before going live: F1 rest, F2 templates, F-R runner, F7 (code, tested locally). No deployment until one combined release (D-014); F-R (runner) before that. F-S1 postponed (D-013).
+5. Code complete (F3-F6, F12): tag v0.2 (not deployed, D-014). Before going live: F1 rest, F2 templates, Q4 recipients, F-R runner, F7. (code, tested locally). No deployment until one combined release (D-014); F-R (runner) before that. F-S1 postponed (D-013).
 
 ## Tasks
 Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` = done;
@@ -30,11 +30,12 @@ Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` =
 | F9 | SITE-Baga (You) | DPC UTCL-Baga provider = META, Zotoc kept as rollback | Alerts, reminders and all 3 buttons work through Meta for 3 working days (plan: 16-21 Dec) |
 | F10 | SITE-conveyor (You) | Both conveyor projects provider = META (Q3) | Same check (plan: 22-24 Dec) |
 | F11 | You + BACKEND | Zotoc off: provider META everywhere; contract closed (Q2); later remove `ZoTokClient`, `/action` endpoint, `bot_configuration`, `zotok_token` (Q9) | No traffic to Zotoc (plan: 28 Dec) |
-| F12 | BACKEND | Fix the testing value left in production: re-alert after skip uses a 5-minute cutoff (`minusMinutes(5)`, comment says 3 days) in `DpcAlertProcessor.createAlert` (Q8); and the skip lookup has no plant filter, so a skip at one plant affects another (found in F6) | Cutoff from config, default 3 days; lookup limited to the same plant; tests |
+| F12 (DONE, PR #15: 120 passed, 0 failed, verified by MASTER on main 26026d5) | BACKEND | Fix the testing value left in production: re-alert after skip uses a 5-minute cutoff (`minusMinutes(5)`, comment says 3 days) in `DpcAlertProcessor.createAlert` (Q8); and the skip lookup has no plant filter, so a skip at one plant affects another (found in F6) | Cutoff from config, default 3 days; lookup limited to the same plant; tests |
 | F-R | DEPLOY (Shubham) | Before the first real release: register the production self-hosted runner on `zoltoc_removal` (Q10: move it from MLIT18/AlertService or run a second one); confirm health-check port 8084 vs `server.port=8092`; check whether `deploy-service.ps1` uses `$env:VERSION` (now the tag, was the SHA) | A test tag deploys and the health check passes |
+| F13 (low) | BACKEND | SKIP_CONFIRMED still says return time = +3 days (hardcoded); take it from `alerts.dpc.skip-realert-after` (F12) so the message matches when the key is changed | Message return time follows the config; test |
 
 ## Releases
 | Release | Who | What | Notes |
 |---|---|---|---|
 | R-v0.1 | You | F-T, F-D, docs (F-S1 postponed) | tag v0.1 on c27cf0b (2026-12-09); 8 tests pass; NOT deployed (no runner, D-014) |
-| R-v0.2 | You | F3-F6 merged and green (provider still ZOTOC everywhere) | tag on <commit> |
+| R-v0.2 | You | F3-F6, F12 merged; 120 tests pass; provider ZOTOC everywhere | tag on <commit>; not deployed (D-014) |
