@@ -65,3 +65,8 @@ Until F-D is done, MASTER treats every merge to `main` as a production deploymen
   they can go after F11.
 - **Q8**: The re-alert-after-skip cutoff is 5 minutes in production (testing value): intended 3 days?
 - **Q9**: After Zotoc is off: remove `ZoTokClient`, `bot_configuration`, `zotok_token` and the Zotoc-only endpoints, or keep them as rollback for a while?
+
+## D-013 | 2026-12 | Accepted | Security hardening postponed; repo stays public
+Owner decision (2026-12-09): focus on the Meta switch-over first. F-S1 (secrets to env vars,
+rotation) is postponed; the repo stays public. Consequence: the DB password and Zotoc credentials stay
+readable in the repo until F-S1 is resumed.
