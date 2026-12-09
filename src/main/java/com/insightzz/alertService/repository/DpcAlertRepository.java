@@ -43,12 +43,14 @@ public interface DpcAlertRepository extends JpaRepository<DpcAlertEntity, Long> 
           AND LOWER(d.defectSide) = LOWER(:defectSide)
           AND d.wheelCount = :wheelCount
           AND d.actionTime <= :cutoffTime
+          AND d.plant = :plant
         ORDER BY d.actionTime DESC
     """)
     List<DpcAlertEntity> findPreviousSkippedDefects(
             @Param("defectType") String defectType,
             @Param("defectSide") String defectSide,
             @Param("wheelCount") String wheelCount,
-            @Param("cutoffTime") LocalDateTime cutoffTime
+            @Param("cutoffTime") LocalDateTime cutoffTime,
+            @Param("plant") String plant
     );
 }

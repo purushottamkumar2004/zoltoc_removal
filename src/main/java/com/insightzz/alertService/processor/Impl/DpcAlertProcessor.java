@@ -1,6 +1,7 @@
 package com.insightzz.alertService.processor.Impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.insightzz.alertService.config.DpcSkipProperties;
 import com.insightzz.alertService.dto.*;
 import com.insightzz.alertService.entity.AlertMasterEntity;
 import com.insightzz.alertService.entity.BotConfigurationEntity;
@@ -40,6 +41,9 @@ public class DpcAlertProcessor implements AlertProcessor {
 
     // Every WhatsApp message goes through AlertSender (ZOTOC or META per product + location, F5).
     private final AlertSender alertSender;
+
+    // alerts.dpc.skip-realert-after (default 3 days, F12).
+    private final DpcSkipProperties dpcSkipProperties;
 //    @Transactional
 //    @Override
 //    public CreateAlertResponse createAlert(CreateAlertRequest request) {
@@ -190,22 +194,21 @@ public class DpcAlertProcessor implements AlertProcessor {
              * 1. defectType
              * 2. defectSide
              * 3. wheelCount
+             * 4. plant (the new alert's plant, F12)
              *
-             * It must have been skipped at least 3 days ago.
+             * It must have been skipped at least alerts.dpc.skip-realert-after ago (default 3 days).
              */
-          //  LocalDateTime cutoffTime = LocalDateTime.now().minusDays(3);
-            // Testing: 3 days and 30 minutes
             LocalDateTime cutoffTime =
                     LocalDateTime.now()
-                            //.minusDays(3)
-                            .minusMinutes(5);
+                            .minus(dpcSkipProperties.getSkipRealertAfter());
 
             List<DpcAlertEntity> previousSkipped =
                     dpcAlertRepository.findPreviousSkippedDefects(
                             conveyor.getDefectType(),
                             conveyor.getDefectSide(),
                             String.valueOf(conveyor.getWheelCount()),
-                            cutoffTime
+                            cutoffTime,
+                            conveyor.getPlant()
                     );
 
             DpcAlertEntity previousSkip =
