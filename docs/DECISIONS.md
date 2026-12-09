@@ -66,6 +66,12 @@ number as sessionId, or a Meta text outside the 24-hour window. Rule: switch or 
 when it has no alert in DETECTED or ACTION_RECEIVED. Watch ERROR logs after a switch: a failed Meta send
 is only logged (DPC is re-sent by the 4-hour reminder; conveyor is not).
 
+## D-017 | 2026-12 | Accepted | D-008 done: a failed ACK closes the action (F6)
+A non-SUCCESS ACK for an ACTION_RECEIVED alert sets ACTION_FAILED and `is_alert_sync=1`, so the plant's
+queue moves on; no message is sent; the plant still gets `{status: FAILURE}` (CONTRACTS 3.4). Also
+decided: conveyor keeps the failure feedback in the log only (no new column for now; add an append-only
+column later if it is needed); an unknown or missing alertId answers FAILURE instead of HTTP 500.
+
 ## Open questions
 - **Q2**: Zotoc contract notice period.
 - **Q3**: Name and location of the second conveyor project (the code's `ProjectLocation` enum lists UTCL_DHAR and UTCL_DALLA: is it UTCL-Dalla?).

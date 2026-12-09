@@ -7,7 +7,7 @@ Owned by MASTER; updated after every handoff and every real-world run. Last upda
 2. The alertService (`zoltoc_removal`, Spring Boot) sends every WhatsApp message through Zotoc's bot API (`ZoTokClient`) and receives button presses on `/api/alerts/action`; plants poll it for actions and ACK (CONTRACTS 3).
 3. Safe baseline in v0.1 (c27cf0b): 8 offline tests (F-T), deploy only on tags (F-D). Nothing from this repo has ever been deployed: it has no online runner; production still runs the last deploy from MLIT18/AlertService.
 4. Meta: portfolio, WhatsApp account and number (+91 73910 11519) exist; verification in review; app in Development mode; payment, token, templates, webhook not done.
-5. Next: F6, F12; then the combined release (F-R, F7) (code, tested locally). No deployment until one combined release (D-014); F-R (runner) before that. F-S1 postponed (D-013).
+5. Next: F12 (last code task), then release v0.2; before going live: F1 rest, F2 templates, F-R runner, F7 (code, tested locally). No deployment until one combined release (D-014); F-R (runner) before that. F-S1 postponed (D-013).
 
 ## Tasks
 Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` = done;
@@ -24,13 +24,13 @@ Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` =
 | F3 (DONE, PR #7: 32 passed, 0 failed, verified by MASTER) | WHATSAPP | `whatsapp/api/` (CONTRACTS 6) + Meta sender implementing `AlertNotifier` for all 6 kinds (CONTRACTS 5, 7); recipients from config; unit tests with a mocked HTTP server | Request bodies match CONTRACTS 7; errors come back in `SendResult`; tests pass (plan: 2-9 Dec) |
 | F4 (DONE, PR #9: 66 passed, 0 failed, verified by MASTER) | WHATSAPP | Webhook (CONTRACTS 8): verify, signature, dedupe, payload -> `ButtonActionListener`; tests with Meta sample payloads | A sample tap calls the listener once with the right values; a bad signature is rejected |
 | F5 (DONE, PR #11: 90 passed, 0 failed, verified by MASTER) | BACKEND | Provider switch per product/location (D-007) at every `ZoTokClient.sendMessage` call (DPC + conveyor processors, reminder scheduler); implement `ButtonActionListener` via `AlertService.action`; config keys (CONTRACTS 10) | Provider ZOTOC: unchanged behaviour (tests); provider META: each kind reaches `AlertNotifier` (mock) |
-| F6 | BACKEND | ACK closes the alert on any status, stores status + feedback (D-008, CONTRACTS 3.4) | A FAILURE ACK no longer blocks the next pending action (test) |
+| F6 (DONE, PR #13: 106 passed, 0 failed, verified by MASTER) | BACKEND | ACK closes the alert on any status, stores status + feedback (D-008, CONTRACTS 3.4) | A FAILURE ACK no longer blocks the next pending action (test) |
 | F7 | DEPLOY (Shubham) | Release with F3-F6; webhook `/whatsapp/webhook` registered in the app (field `messages`); app to Live mode (Q5) | Meta verifies the webhook; a test tap reaches the service (plan: 10 Dec) |
 | F8 | You + WHATSAPP + BACKEND | End-to-end on the test number: each message kind, each button, plant ACK, bad signature, duplicate event | Checklist passes (plan: 14-15 Dec) |
 | F9 | SITE-Baga (You) | DPC UTCL-Baga provider = META, Zotoc kept as rollback | Alerts, reminders and all 3 buttons work through Meta for 3 working days (plan: 16-21 Dec) |
 | F10 | SITE-conveyor (You) | Both conveyor projects provider = META (Q3) | Same check (plan: 22-24 Dec) |
 | F11 | You + BACKEND | Zotoc off: provider META everywhere; contract closed (Q2); later remove `ZoTokClient`, `/action` endpoint, `bot_configuration`, `zotok_token` (Q9) | No traffic to Zotoc (plan: 28 Dec) |
-| F12 | BACKEND | Fix the testing value left in production: re-alert after skip uses a 5-minute cutoff (`minusMinutes(5)`, comment says 3 days) in `DpcAlertProcessor.createAlert` (Q8) | Cutoff from config, default 3 days; test |
+| F12 | BACKEND | Fix the testing value left in production: re-alert after skip uses a 5-minute cutoff (`minusMinutes(5)`, comment says 3 days) in `DpcAlertProcessor.createAlert` (Q8); and the skip lookup has no plant filter, so a skip at one plant affects another (found in F6) | Cutoff from config, default 3 days; lookup limited to the same plant; tests |
 | F-R | DEPLOY (Shubham) | Before the first real release: register the production self-hosted runner on `zoltoc_removal` (Q10: move it from MLIT18/AlertService or run a second one); confirm health-check port 8084 vs `server.port=8092`; check whether `deploy-service.ps1` uses `$env:VERSION` (now the tag, was the SHA) | A test tag deploys and the health check passes |
 
 ## Releases
