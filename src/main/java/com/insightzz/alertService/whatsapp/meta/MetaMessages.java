@@ -1,5 +1,6 @@
 package com.insightzz.alertService.whatsapp.meta;
 
+import com.insightzz.alertService.whatsapp.api.ButtonAction;
 import com.insightzz.alertService.whatsapp.api.Notification;
 import com.insightzz.alertService.whatsapp.api.NotificationKind;
 
@@ -66,6 +67,37 @@ public final class MetaMessages {
             out.add(p + "|" + action + "|" + alertId);
         }
         return out;
+    }
+
+    /** A quick-reply payload read back from the webhook (CONTRACTS 8). */
+    public record ButtonPayload(String product, String action, String alertId) {
+    }
+
+    /**
+     * Reverse of {@link #buttonPayloads}: {@code <PRODUCT>|RAISE|SKIP|FALSE|<alertId>} ->
+     * product (upper case), action label ({@link ButtonAction#RAISE_ALARM} etc.), alertId.
+     * Null for anything else (unknown action, empty product or alertId, wrong shape).
+     */
+    public static ButtonPayload parseButtonPayload(String payload) {
+        if (payload == null) {
+            return null;
+        }
+        String[] parts = payload.trim().split("\\|", 3);
+        if (parts.length != 3) {
+            return null;
+        }
+        String product = parts[0].trim().toUpperCase(Locale.ROOT);
+        String alertId = parts[2].trim();
+        String label = switch (parts[1].trim().toUpperCase(Locale.ROOT)) {
+            case "RAISE" -> ButtonAction.RAISE_ALARM;
+            case "SKIP" -> ButtonAction.SKIP_DEFECT;
+            case "FALSE" -> ButtonAction.FALSE_DEFECT;
+            default -> null;
+        };
+        if (label == null || product.isEmpty() || alertId.isEmpty() || alertId.contains("|")) {
+            return null;
+        }
+        return new ButtonPayload(product, label, alertId);
     }
 
     public static Map<String, Object> templateMessage(

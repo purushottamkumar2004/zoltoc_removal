@@ -23,6 +23,8 @@ import java.util.Map;
  * whatsapp.recipients.dpc.utcl-baga=9198XXXXXXXX,9199XXXXXXXX
  * </pre>
  * The token is never in a file: the environment variable WHATSAPP_TOKEN binds to {@code token}.
+ * Likewise for the webhook (CONTRACTS 8): WHATSAPP_VERIFY_TOKEN binds to {@code verifyToken} and
+ * WHATSAPP_APP_SECRET to {@code appSecret}. Without them the webhook answers 403 (GET) / 401 (POST).
  * Map keys (product, kind, location) are matched ignoring case and any character that is not a letter
  * or digit, so "UTCL-Baga", "utcl_baga" and "UTCLBAGA" are the same location.
  */
@@ -37,6 +39,12 @@ public class WhatsAppProperties {
 
     /** System-user token; from the environment variable WHATSAPP_TOKEN only. */
     private String token;
+
+    /** Webhook verify token (GET handshake); from the environment variable WHATSAPP_VERIFY_TOKEN only. */
+    private String verifyToken;
+
+    /** Meta app secret, key of the X-Hub-Signature-256 HMAC; from WHATSAPP_APP_SECRET only. */
+    private String appSecret;
 
     /** Language code the templates were approved in. */
     private String templateLanguage = "en";
@@ -62,6 +70,10 @@ public class WhatsAppProperties {
         return list == null ? List.of() : list;
     }
 
+    private static String mask(String secret) {
+        return secret == null || secret.isBlank() ? "<unset>" : "<set>";
+    }
+
     static String normalize(String key) {
         return key == null ? "" : key.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }
@@ -85,6 +97,10 @@ public class WhatsAppProperties {
     public void setPhoneNumberId(String phoneNumberId) { this.phoneNumberId = phoneNumberId; }
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }
+    public String getVerifyToken() { return verifyToken; }
+    public void setVerifyToken(String verifyToken) { this.verifyToken = verifyToken; }
+    public String getAppSecret() { return appSecret; }
+    public void setAppSecret(String appSecret) { this.appSecret = appSecret; }
     public String getTemplateLanguage() { return templateLanguage; }
     public void setTemplateLanguage(String templateLanguage) { this.templateLanguage = templateLanguage; }
     public Duration getConnectTimeout() { return connectTimeout; }
@@ -98,9 +114,10 @@ public class WhatsAppProperties {
 
     @Override
     public String toString() {
-        // Never print the token.
+        // Never print the token, the verify token or the app secret.
         return "WhatsAppProperties{graphVersion=" + graphVersion + ", phoneNumberId=" + phoneNumberId
-                + ", token=" + (token == null || token.isBlank() ? "<unset>" : "<set>")
+                + ", token=" + mask(token) + ", verifyToken=" + mask(verifyToken)
+                + ", appSecret=" + mask(appSecret)
                 + ", templates=" + templates + ", recipients=" + recipients + "}";
     }
 }
