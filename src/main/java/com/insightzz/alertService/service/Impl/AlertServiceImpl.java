@@ -7,10 +7,14 @@ import com.insightzz.alertService.factory.AlertProcessorFactory;
 import com.insightzz.alertService.repository.AlertMasterRepository;
 import com.insightzz.alertService.service.AlertService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AlertServiceImpl implements AlertService {
     private final AlertProcessorFactory processorFactory;
 
@@ -96,11 +100,22 @@ public class AlertServiceImpl implements AlertService {
     @Override
     public RaiseAlarmResponse raiseAlarm(RaiseAlarmRequest request) {
 
-        AlertMasterEntity master =
-                getAlertMaster(request.getAlertId());
+        // F6: a missing or unknown alertId answers FAILURE instead of throwing (nothing to change).
+        if (request.getAlertId() == null) {
+            return RaiseAlarmResponse.builder().status("FAILURE").build();
+        }
+
+        Optional<AlertMasterEntity> master =
+                alertMasterRepository.findByAlertId(request.getAlertId());
+
+        if (master.isEmpty()) {
+            log.warn("Raise Alarm for unknown alertId={} | status={}",
+                    request.getAlertId(), request.getStatus());
+            return RaiseAlarmResponse.builder().status("FAILURE").build();
+        }
 
         return processorFactory
-                .getProcessor(master.getProduct())
+                .getProcessor(master.get().getProduct())
                 .raiseAlarm(request);
 
     }

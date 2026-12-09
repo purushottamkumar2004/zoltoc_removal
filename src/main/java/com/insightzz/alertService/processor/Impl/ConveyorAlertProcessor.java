@@ -357,7 +357,9 @@ public class ConveyorAlertProcessor implements AlertProcessor {
     @Transactional
     public RaiseAlarmResponse raiseAlarm(RaiseAlarmRequest request) {
 
-        if (request.getAlertId() == null || request.getStatus() == null) {
+        if (request.getAlertId() == null
+                || request.getStatus() == null
+                || request.getStatus().isBlank()) {
 
             return RaiseAlarmResponse.builder()
                     .status("FAILURE")
@@ -368,10 +370,24 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
         if (!"SUCCESS".equalsIgnoreCase(request.getStatus())) {
 
-            log.warn("Raise Alarm FAILED | alertId={} | status={}",
+            log.warn("Raise Alarm FAILED | alertId={} | status={} | feedback={}",
                     request.getAlertId(),
-                    request.getStatus());
+                    request.getStatus(),
+                    request.getFeedback());
 
+            // D-008 / F6: a failed ACK closes the pending action so it no longer blocks the plant.
+            // Only ACTION_RECEIVED rows change. conveyor_alert has no feedback column (no new column in F6),
+            // so the plant's feedback is only logged above.
+            conveyorAlertRepository.findByAlertId(request.getAlertId())
+                    .filter(e -> "ACTION_RECEIVED".equalsIgnoreCase(e.getStatus()))
+                    .ifPresent(e -> {
+                        e.setStatus("ACTION_FAILED");
+                        e.setIsAlertSync(1);
+                        e.setCompletedTime(LocalDateTime.now());
+                        conveyorAlertRepository.save(e);
+                    });
+
+            // No follow-up message for a failed ACK; plant-facing answer unchanged (CONTRACTS 11).
             return RaiseAlarmResponse.builder()
                     .status("FAILURE")
                     .productType(ProductType.CONVEYOR.name())
