@@ -1,13 +1,13 @@
 # Project status
 
-Owned by MASTER; updated after every handoff and every real-world run. Last updated: 2026-12-07.
+Owned by MASTER; updated after every handoff and every real-world run. Last updated: 2026-12-09.
 
 ## Current state (five lines)
 1. Goal: the 3 live projects alert through Meta WhatsApp Cloud API instead of Zotoc; Zotoc off by end of December 2026.
 2. The alertService (`zoltoc_removal`, Spring Boot) sends every WhatsApp message through Zotoc's bot API (`ZoTokClient`) and receives button presses on `/api/alerts/action`; plants poll it for actions and ACK (CONTRACTS 3).
 3. Code reviewed 2026-12-07 (F0): no tests beyond `contextLoads`, every push to `main` deploys to production, and secrets are committed in a public repo (F-S1, urgent).
 4. Meta: portfolio, WhatsApp account and number (+91 73910 11519) exist; verification in review; app in Development mode; payment, token, templates, webhook not done.
-5. Next: F-S1 now; then F-T and F-D so MASTER can test and merge safely; then F3-F5.
+5. Next: F-D (deploy by tag), then F3-F6. F-S1 postponed (owner: working first, security later).
 
 ## Tasks
 Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` = done;
@@ -16,8 +16,8 @@ Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` =
 | Task | Owner chat | What | Done when |
 |---|---|---|---|
 | F0 (DONE 2026-12-07, code review) | setup chat | Read the alertService; CONTRACTS 1-5 confirmed against commit 9df4d90 | CONTRACTS marked CONFIRMED |
-| F-S1 (URGENT) | You + BACKEND + DEPLOY | Repo stays public (owner decision 2026-12-07); `application.properties` holds the Azure MySQL user + password, the Zotoc `workspace-id`, `client-id` and `signature`, and (commented) an old local DB password: env vars on the server first, then code reads `${...}`, then rotate (DB password; Zotoc signature if Zotoc allows); restrict actuator to `health` (now `*`). Git history is public and keeps the old values, so rotation is mandatory | No secret in `main`; old DB password no longer works; service still healthy |
-| F-T | BACKEND | Tests runnable without the production DB: a test profile (H2 or Testcontainers) so `./mvnw test` passes offline; first unit tests for `action`, `raiseAlarm`, `pendingRaiseAlarm` (DPC) | `./mvnw test` green on a machine with no Azure access |
+| F-S1 (POSTPONED by owner 2026-12-09; branch feat/backend-fs1-secrets kept, commit 8feec66) | You + BACKEND + DEPLOY | Repo stays public (owner decision 2026-12-07); `application.properties` holds the Azure MySQL user + password, the Zotoc `workspace-id`, `client-id` and `signature`, and (commented) an old local DB password: env vars on the server first, then code reads `${...}`, then rotate (DB password; Zotoc signature if Zotoc allows); restrict actuator to `health` (now `*`). Git history is public and keeps the old values, so rotation is mandatory | No secret in `main`; old DB password no longer works; service still healthy |
+| F-T (DONE, PR #3: 8 passed, 0 failed, verified by MASTER on main a96367a) | BACKEND | Tests runnable without the production DB: a test profile (H2 or Testcontainers) so `./mvnw test` passes offline; first unit tests for `action`, `raiseAlarm`, `pendingRaiseAlarm` (DPC) | `./mvnw test` green on a machine with no Azure access |
 | F-D | BACKEND + DEPLOY | The workflow "Deploy Alert" deploys on every push to `main`: change it to deploy on tags `v*` (D-012) | A merge to `main` deploys nothing; pushing tag `v0.<n>` deploys |
 | F1 | META-SETUP (You) | Payment method in INR; app linked to the WhatsApp account of +91 73910 11519; hello_world from that number; system-user token into the server environment; Shubham as second admin | hello_world from +91 73910 11519 arrives (plan: by 11 Dec) |
 | F2 | META-SETUP (You) | Submit templates (CONTRACTS 9) | Templates APPROVED |
