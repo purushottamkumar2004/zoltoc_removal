@@ -7,7 +7,7 @@ Owned by MASTER; updated after every handoff and every real-world run. Last upda
 2. The alertService (`zoltoc_removal`, Spring Boot) sends every WhatsApp message through Zotoc's bot API (`ZoTokClient`) and receives button presses on `/api/alerts/action`; plants poll it for actions and ACK (CONTRACTS 3).
 3. Safe baseline in v0.1 (c27cf0b): 8 offline tests (F-T), deploy only on tags (F-D). Nothing from this repo has ever been deployed: it has no online runner; production still runs the last deploy from MLIT18/AlertService.
 4. Meta: portfolio, WhatsApp account and number (+91 73910 11519) exist; verification in review; app in Development mode; payment, token, templates, webhook not done.
-5. Next: F3-F6 (code, tested locally). No deployment until one combined release (D-014); F-R (runner) before that. F-S1 postponed (D-013).
+5. Next: F4-F6 (code, tested locally). No deployment until one combined release (D-014); F-R (runner) before that. F-S1 postponed (D-013).
 
 ## Tasks
 Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` = done;
@@ -21,7 +21,7 @@ Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` =
 | F-D (DONE, PR #5: 8 passed, 0 failed, verified by MASTER on v0.1) | BACKEND + DEPLOY | The workflow "Deploy Alert" deploys on every push to `main`: change it to deploy on tags `v*` (D-012) | A merge to `main` deploys nothing; pushing tag `v0.<n>` deploys |
 | F1 (PARTLY: test message OK 2026-12-08; payment, permanent token, second admin open) | META-SETUP (You) | Payment method in INR; app linked to the WhatsApp account of +91 73910 11519; hello_world from that number; system-user token into the server environment; Shubham as second admin | hello_world from +91 73910 11519 arrives (plan: by 11 Dec) |
 | F2 | META-SETUP (You) | Submit templates (CONTRACTS 9) | Templates APPROVED |
-| F3 | WHATSAPP | `whatsapp/api/` (CONTRACTS 6) + Meta sender implementing `AlertNotifier` for all 6 kinds (CONTRACTS 5, 7); recipients from config; unit tests with a mocked HTTP server | Request bodies match CONTRACTS 7; errors come back in `SendResult`; tests pass (plan: 2-9 Dec) |
+| F3 (DONE, PR #7: 32 passed, 0 failed, verified by MASTER) | WHATSAPP | `whatsapp/api/` (CONTRACTS 6) + Meta sender implementing `AlertNotifier` for all 6 kinds (CONTRACTS 5, 7); recipients from config; unit tests with a mocked HTTP server | Request bodies match CONTRACTS 7; errors come back in `SendResult`; tests pass (plan: 2-9 Dec) |
 | F4 | WHATSAPP | Webhook (CONTRACTS 8): verify, signature, dedupe, payload -> `ButtonActionListener`; tests with Meta sample payloads | A sample tap calls the listener once with the right values; a bad signature is rejected |
 | F5 | BACKEND | Provider switch per product/location (D-007) at every `ZoTokClient.sendMessage` call (DPC + conveyor processors, reminder scheduler); implement `ButtonActionListener` via `AlertService.action`; config keys (CONTRACTS 10) | Provider ZOTOC: unchanged behaviour (tests); provider META: each kind reaches `AlertNotifier` (mock) |
 | F6 | BACKEND | ACK closes the alert on any status, stores status + feedback (D-008, CONTRACTS 3.4) | A FAILURE ACK no longer blocks the next pending action (test) |

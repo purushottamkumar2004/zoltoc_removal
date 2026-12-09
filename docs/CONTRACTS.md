@@ -27,7 +27,8 @@ plant ──POST /api/alerts/{location}/raiseAlarm (ACK)──> alertService
 `POST /internal/create`, body `{product: DPC|CONVEYOR, projectLocation, payload}`.
 - DPC payload: assetId (int), plant, defectType, defectSide, wheelCount (int), defectImageUrl,
   createDateTime (`yyyy-MM-dd HH:mm:ss`).
-- Conveyor payload: assetId, plant, defectType, defectSize, defectSide, defectReason, defectImageUrl,
+- Conveyor payload: assetId, plant, defectType, defectSize, defectSide, defectReason (sent to Zotoc as
+  variable `defectAlertReason`), defectImageUrl,
   createDateTime.
 Creates `alert_master` + `dpc_alert`/`conveyor_alert` rows (status DETECTED, new UUID alertId) and
 sends the WhatsApp alert. Response `{status: SUCCESS, message, alertId}`.
@@ -83,9 +84,11 @@ message. The Meta replacement must cover every kind:
 | SKIP_CONFIRMED (DPC) | 3.2 Skip Defect | the presser (sessionId) | time, returnTime (+3 days), actionSender {name, empId} |
 | ACTION_COMPLETED | 3.4 SUCCESS | the presser | action, plant, defectType, time, wheelNo, alert_id, PRODUCT_TYPE, status "<action> Complete", actionSender, returnTime (skip) |
 | ALERT_CLOSED | 3.4 SUCCESS | the presser | action, plant, assetId, defectType, time, alert_id, status "Alert Closed", actionSender |
-Conveyor sends its own NEW_ALERT and follow-ups from `ConveyorAlertProcessor` (same pattern).
+Conveyor (`ConveyorAlertProcessor`, checked 2026-12-09) sends only NEW_ALERT, ACTION_COMPLETED and
+ALERT_CLOSED: no REMINDER, no RE_ALERT_AFTER_SKIP, no SKIP_CONFIRMED. Its button labels are defined in
+Zotoc's bot (Q11; assumed the same 3).
 
-## 6. Inside the alertService: the two interfaces (D-010) [PROPOSED]
+## 6. Inside the alertService: the two interfaces (D-010) [CONFIRMED, F3 PR #7]
 Both in `whatsapp/api/`; plain Java, no Spring, Zotoc or Meta types in the signatures.
 ```java
 // Implemented by the whatsapp module; the backend calls it where it calls ZoTokClient today.
@@ -104,12 +107,20 @@ public interface ButtonActionListener {
 }
 // ButtonAction: alertId, action ("Raise Alarm" | "Skip Defect" | "False Defect"), senderName, senderPhone
 ```
+- As built (F3): `Notification`, `SendResult`, `ButtonAction` are Java records; product and location are
+  Strings (`ProductType.name()`; location = the string used for the Zotoc bot lookup today).
+  `SendResult.success(ids)` / `failure(error)`; partial failure = ok=false, messageIds = accepted ones.
+  Bean name `metaAlertNotifier`. With no `whatsapp.*` config the app starts and send() answers
+  ok=false "WhatsApp not configured".
+- Alert kinds with toPhone set go only to that number; toPhone null = the site's recipient list.
+  Phones reduced to digits; duplicates sent once. Missing variable -> "-". Alert without
+  defectImageUrl or alertId -> ok=false, no request.
 - The backend routes each send to `ZoTokClient` or `AlertNotifier` by product + location (D-007).
 - Follow-ups to the presser (SKIP_CONFIRMED, ACTION_COMPLETED, ALERT_CLOSED) come right after a button
-  press, inside WhatsApp's 24-hour reply window, so they can be plain text messages, no template
-  [PROPOSED, MASTER to confirm against Meta's current rules].
+  press, inside WhatsApp's 24-hour reply window, so they are plain text messages, no template
+  (D-015: if Meta refuses because the 24-hour window has closed, the result is ok=false and logged).
 
-## 7. WhatsApp module -> Meta Cloud API [PROPOSED]
+## 7. WhatsApp module -> Meta Cloud API [CONFIRMED, F3 PR #7]
 `POST https://graph.facebook.com/<version>/<PHONE_NUMBER_ID>/messages`, bearer = system-user token.
 Alerts (NEW_ALERT, RE_ALERT_AFTER_SKIP, REMINDER) = template messages, one request per recipient:
 header image (link = defectImageUrl), body parameters in the template's order, 3 quick-reply buttons
@@ -122,14 +133,56 @@ at once; drop a message id already seen; button tap -> payload -> `ButtonActionL
 (RAISE -> "Raise Alarm", SKIP -> "Skip Defect", FALSE -> "False Defect"; sender phone from `from`,
 name from `contacts[].profile.name`). Delivery statuses are logged, not passed on.
 
-## 9. Templates [PROPOSED]
-Category UTILITY, factual text: `dpc_defect_alert` (new alert and reminder), `dpc_defect_realert`
-(still detected after skip), conveyor equivalents. Buttons: Raise Alarm, Skip 3 days, False Defect.
+## 9. Templates [PROPOSED; text fixed by F3, to submit in F2]
+Category UTILITY, language `en`, header IMAGE (link = defectImageUrl, must be public HTTPS), buttons
+QUICK_REPLY in this order: 0 "Raise Alarm", 1 "Skip 3 days", 2 "False Defect" (payloads by index, CONTRACTS 7).
+
+`dpc_defect_alert` (NEW_ALERT, REMINDER)
+```
+DPC defect alert: {{1}}
+Plant: {{2}}
+Asset ID: {{3}}
+Defect: {{4}}, {{5}} side, wheel {{6}}
+Detected at: {{7}}
+Please choose an action below.
+```
+{{1}} "New defect" | "Reminder, no action yet"; {{2}} plant; {{3}} assetId; {{4}} defectType; {{5}} defectSide; {{6}} wheelNo; {{7}} time.
+
+`dpc_defect_realert` (RE_ALERT_AFTER_SKIP)
+```
+DPC defect still detected after skip.
+Plant: {{1}}
+Asset ID: {{2}}
+Defect: {{3}}, {{4}} side, wheel {{5}}
+Detected at: {{6}}
+Skipped by {{7}} on {{8}}.
+Please choose an action below.
+```
+{{1}} plant; {{2}} assetId; {{3}} defectType; {{4}} defectSide; {{5}} wheelNo; {{6}} time; {{7}} skippedBy; {{8}} skippedDate.
+
+`conveyor_defect_alert` (conveyor NEW_ALERT)
+```
+Conveyor defect alert: {{1}}
+Plant: {{2}}
+Asset ID: {{3}}
+Defect: {{4}}, size {{5}}, {{6}} side
+Reason: {{7}}
+Detected at: {{8}}
+Please choose an action below.
+```
+{{1}} title; {{2}} plant; {{3}} assetId; {{4}} defectType; {{5}} defectSize; {{6}} defectSide; {{7}} defectAlertReason; {{8}} time.
+
+Follow-ups (plain text, MetaMessages): SKIP_CONFIRMED, ACTION_COMPLETED, ALERT_CLOSED; a line is left
+out when its variable is missing.
 
 ## 10. Config keys (`application.properties`, owned by BACKEND) [PROPOSED]
 - `alerts.provider.<product>.<location>` = `ZOTOC` | `META` (default ZOTOC).
-- `whatsapp.graph-version`, `whatsapp.phone-number-id`, `whatsapp.waba-id`,
-  `whatsapp.templates.<product>.<kind>`, `whatsapp.recipients.<product>.<location>` (phone list).
+- As read by F3 (`WhatsAppProperties`): `whatsapp.graph-version` (e.g. v23.0), `whatsapp.phone-number-id`,
+  `whatsapp.templates.<product>.<kind>` (kinds new-alert, reminder, re-alert-after-skip), e.g.
+  `whatsapp.templates.dpc.new-alert=dpc_defect_alert`, `whatsapp.recipients.<product>.<location>` (comma
+  list, e.g. `whatsapp.recipients.dpc.utcl-baga=...`; keys match ignoring case and punctuation), optional
+  `whatsapp.template-language` (en), `whatsapp.connect-timeout` (5s), `whatsapp.read-timeout` (15s).
+  `whatsapp.waba-id` is not used yet.
 - Secrets only from environment variables on the server: `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`,
   `WHATSAPP_VERIFY_TOKEN`; the existing DB password and Zotoc keys move there too (F-S1).
 

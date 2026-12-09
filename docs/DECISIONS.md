@@ -53,6 +53,12 @@ Why: the "Deploy Alert" workflow deploys every push to `main` to production, so 
 would go live untested on site. What: trigger the workflow on tags `v*` (and manual dispatch).
 Until F-D is done, MASTER treats every merge to `main` as a production deployment.
 
+## D-015 | 2026-12 | Accepted | Follow-ups as plain text; a closed 24-hour window is accepted
+SKIP_CONFIRMED, ACTION_COMPLETED and ALERT_CLOSED go as plain text to the person who pressed (F3). If the
+plant ACK comes more than 24 h after the press, Meta refuses the text (error 131047): the send returns
+ok=false and is logged; the alert itself still closes. Why: an ACK normally comes within minutes, and a
+template for follow-ups would add three more approvals. Revisit if it happens in practice.
+
 ## Open questions
 - **Q2**: Zotoc contract notice period.
 - **Q3**: Name and location of the second conveyor project (the code's `ProjectLocation` enum lists UTCL_DHAR and UTCL_DALLA: is it UTCL-Dalla?).
@@ -64,6 +70,7 @@ Until F-D is done, MASTER treats every merge to `main` as a production deploymen
 - **Q7**: Who besides Zotoc calls `/api/alerts/action`, `/status`, `/details`, `/history`? If only Zotoc,
   they can go after F11.
 - **Q8**: The re-alert-after-skip cutoff is 5 minutes in production (testing value): intended 3 days?
+- **Q11**: Conveyor button labels: defined in Zotoc's conveyor bot; F3 assumes the same 3 as DPC. Confirm from Zotoc or the site.
 - **Q10**: Production runner: move it from MLIT18/AlertService to `zoltoc_removal`, or run both side by side?
 - **Q9**: After Zotoc is off: remove `ZoTokClient`, `bot_configuration`, `zotok_token` and the Zotoc-only endpoints, or keep them as rollback for a while?
 
