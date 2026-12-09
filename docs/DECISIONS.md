@@ -59,6 +59,13 @@ plant ACK comes more than 24 h after the press, Meta refuses the text (error 131
 ok=false and is logged; the alert itself still closes. Why: an ACK normally comes within minutes, and a
 template for follow-ups would add three more approvals. Revisit if it happens in practice.
 
+## D-016 | 2026-12 | Accepted | Switch a site's provider only when it has no open alert
+The provider is chosen at send time, not at alert creation (F5). Switching (F9, F10, F11) or rolling back
+while an alert is open can send its follow-up to the other provider: a Zotoc follow-up with a phone
+number as sessionId, or a Meta text outside the 24-hour window. Rule: switch or roll back a site only
+when it has no alert in DETECTED or ACTION_RECEIVED. Watch ERROR logs after a switch: a failed Meta send
+is only logged (DPC is re-sent by the 4-hour reminder; conveyor is not).
+
 ## Open questions
 - **Q2**: Zotoc contract notice period.
 - **Q3**: Name and location of the second conveyor project (the code's `ProjectLocation` enum lists UTCL_DHAR and UTCL_DALLA: is it UTCL-Dalla?).
@@ -71,6 +78,7 @@ template for follow-ups would add three more approvals. Revisit if it happens in
   they can go after F11.
 - **Q8**: The re-alert-after-skip cutoff is 5 minutes in production (testing value): intended 3 days?
 - **Q11**: Conveyor button labels: defined in Zotoc's conveyor bot; F3 assumes the same 3 as DPC. Confirm from Zotoc or the site.
+- **Q12**: Conveyor sites: is the request's `projectLocation` the same string as the alert's `plant`? One `alerts.provider` key covers a site only if they match. Check before F10.
 - **Q10**: Production runner: move it from MLIT18/AlertService to `zoltoc_removal`, or run both side by side?
 - **Q9**: After Zotoc is off: remove `ZoTokClient`, `bot_configuration`, `zotok_token` and the Zotoc-only endpoints, or keep them as rollback for a while?
 
