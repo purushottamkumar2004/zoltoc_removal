@@ -1,7 +1,6 @@
 package com.insightzz.alertService.processor.Impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.insightzz.alertService.client.ZoTokClient;
 import com.insightzz.alertService.dto.*;
 import com.insightzz.alertService.entity.AlertMasterEntity;
 import com.insightzz.alertService.entity.BotConfigurationEntity;
@@ -11,6 +10,8 @@ import com.insightzz.alertService.processor.AlertProcessor;
 import com.insightzz.alertService.repository.AlertMasterRepository;
 import com.insightzz.alertService.repository.BotConfigurationRepository;
 import com.insightzz.alertService.repository.ConveyorAlertRepository;
+import com.insightzz.alertService.service.notify.AlertSender;
+import com.insightzz.alertService.whatsapp.api.NotificationKind;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -37,7 +38,8 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
     private final BotConfigurationRepository botConfigurationRepository;
 
-    private final ZoTokClient zoTokClient;
+    // Every WhatsApp message goes through AlertSender (ZOTOC or META per product + location, F5).
+    private final AlertSender alertSender;
     @Transactional
     @Override
     public CreateAlertResponse createAlert(CreateAlertRequest request) {
@@ -102,19 +104,16 @@ public class ConveyorAlertProcessor implements AlertProcessor {
             vars.put("PRODUCT_TYPE", ProductType.CONVEYOR.name());
 
             log.info("Payload Variable= {}", vars);
-            BotRequest botRequest =
-                    BotRequest.builder()
-                            .code(bot.getBotCode())
-                            .prefilledVariables(vars)
-                            .build();
 
-            ZoTokMessageRequest message =
-                    ZoTokMessageRequest.builder()
-                            .channelId(bot.getChannelId())
-                            .bot(botRequest)
-                            .build();
-
-            zoTokClient.sendMessage(message);
+            alertSender.send(
+                    NotificationKind.NEW_ALERT,
+                    CONVEYOR,
+                    request.getProjectLocation(),
+                    alertId,
+                    bot,
+                    null,
+                    null,
+                    vars);
 
             return CreateAlertResponse.builder()
                     .status("SUCCESS")
@@ -477,29 +476,15 @@ public class ConveyorAlertProcessor implements AlertProcessor {
                 "actionSender",
                 sender);
 
-        BotRequest botRequest =
-
-                BotRequest.builder()
-
-                        .code(bot.getBotCode())
-
-                        .prefilledVariables(vars)
-
-                        .build();
-
-        ZoTokMessageRequest message =
-
-                ZoTokMessageRequest.builder()
-
-                        .channelId(bot.getChannelId())
-
-                        .sessionId(entity.getActionBy())
-
-                        .bot(botRequest)
-
-                        .build();
-
-        zoTokClient.sendMessage(message);
+        alertSender.send(
+                NotificationKind.ACTION_COMPLETED,
+                CONVEYOR,
+                entity.getPlant(),
+                entity.getAlertId(),
+                bot,
+                entity.getActionBy(),
+                entity.getActionSenderPhone(),
+                vars);
 
     }
     private void sendAlertClosed(
@@ -545,19 +530,14 @@ public class ConveyorAlertProcessor implements AlertProcessor {
                 "actionSender",
                 sender);
 
-        BotRequest botRequest =
-                BotRequest.builder()
-                        .code(bot.getBotCode())
-                        .prefilledVariables(vars)
-                        .build();
-
-        ZoTokMessageRequest message =
-                ZoTokMessageRequest.builder()
-                        .channelId(bot.getChannelId())
-                        .sessionId(entity.getActionBy())
-                        .bot(botRequest)
-                        .build();
-
-        zoTokClient.sendMessage(message);
+        alertSender.send(
+                NotificationKind.ALERT_CLOSED,
+                CONVEYOR,
+                entity.getPlant(),
+                entity.getAlertId(),
+                bot,
+                entity.getActionBy(),
+                entity.getActionSenderPhone(),
+                vars);
     }
 }
