@@ -566,7 +566,9 @@ public class DpcAlertProcessor implements AlertProcessor {
     @Override
     public RaiseAlarmResponse raiseAlarm(RaiseAlarmRequest request) {
 
-        if (request.getAlertId() == null || request.getStatus() == null) {
+        if (request.getAlertId() == null
+                || request.getStatus() == null
+                || request.getStatus().isBlank()) {
 
             return RaiseAlarmResponse.builder()
                     .status("FAILURE")
@@ -581,6 +583,19 @@ public class DpcAlertProcessor implements AlertProcessor {
                     request.getAlertId(),
                     request.getStatus());
 
+            // D-008 / F6: a failed ACK closes the pending action so it no longer blocks the plant.
+            // Only ACTION_RECEIVED rows change; unknown, DETECTED, COMPLETED or FAILED rows stay as they are.
+            dpcAlertRepository.findByAlertId(request.getAlertId())
+                    .filter(e -> "ACTION_RECEIVED".equalsIgnoreCase(e.getStatus()))
+                    .ifPresent(e -> {
+                        e.setStatus("ACTION_FAILED");
+                        e.setIsAlertSync(1);
+                        e.setCompletedTime(LocalDateTime.now());
+                        e.setFeedback(failedAckFeedback(request));
+                        dpcAlertRepository.save(e);
+                    });
+
+            // No follow-up message for a failed ACK; plant-facing answer unchanged (CONTRACTS 11).
             return RaiseAlarmResponse.builder()
                     .status("FAILURE")
                     .productType(ProductType.DPC.name())
@@ -642,6 +657,12 @@ public class DpcAlertProcessor implements AlertProcessor {
                 .alertId(entity.getAlertId())
                 .feedback(entity.getFeedback())
                 .build();
+    }
+
+    /** Feedback stored for a failed ACK: the plant's feedback, or the ACK status when feedback is empty. */
+    private static String failedAckFeedback(RaiseAlarmRequest request) {
+        String feedback = request.getFeedback();
+        return feedback == null || feedback.isBlank() ? request.getStatus() : feedback;
     }
 
     @Override
