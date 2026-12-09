@@ -49,25 +49,32 @@ sends the WhatsApp alert. Response `{status: SUCCESS, message, alertId}`.
 (ordered by action time) -> `{status: SUCCESS, productType, alertId, assetId, action,
 action_sender_name, action_time}`; none -> `{status: NO_DATA}`. One action at a time.
 
-### 3.4 ACK (plant)
+### 3.4 ACK (plant) [CONFIRMED, F6 PR #13, D-017]
 `POST /{location}/raiseAlarm`, body `{alertId, location, status, feedback}` (path location unused;
 the alert is found by alertId).
 - status SUCCESS: row -> ACTION_COMPLETED, completed time, feedback, `is_alert_sync=1`; sends
   "action completed" and "alert closed" to the presser; answer `{status: SUCCESS, productType,
-  alertId, feedback}`. A repeat ACK for a completed alert answers SUCCESS again.
-- any other status: answer FAILURE and **change nothing**, so the action stays pending and blocks
-  every later action of that plant (cause of the Nov 2026 blockage; fix D-008).
+  alertId, feedback}`. A repeat ACK for a completed alert answers SUCCESS again. This also applies to an
+  ACTION_FAILED alert (the plant retried and it worked).
+- any other status (D-008, F6): if the row is ACTION_RECEIVED -> ACTION_FAILED, completed time,
+  `is_alert_sync=1`, feedback = the ACK's feedback, or the ACK status when feedback is empty (DPC only:
+  conveyor_alert has no feedback column, so conveyor logs it). No message is sent. Answer
+  `{status: FAILURE, productType}`. The action is no longer pending, so 3.3 returns the plant's next one.
+  A row in any other status (DETECTED, ACTION_COMPLETED, ACTION_FAILED) is not changed.
+- alertId or status missing/blank, or unknown alertId: answer FAILURE (productType omitted when the
+  alertId is unknown), nothing changes, no error (before F6 an unknown alertId gave HTTP 500).
+- Known, unchanged: a SUCCESS ACK for a DETECTED alert (no button pressed) completes it and sends both messages.
 
 ### 3.5 status / details / history
-`GET /status|details|history?alertId=&assetId=`: used by the Zotoc bot; conveyor implemented, DPC
-returns null. Not needed once Zotoc is gone (Q9).
+`GET /status|details|history?alertId=&assetId=`: used by the Zotoc bot; conveyor implemented (since F6 it
+can report ACTION_FAILED), DPC returns null. Not needed once Zotoc is gone (Q9).
 
 ## 4. Data (Azure MySQL `rawan_db`, JPA `ddl-auto=update`) [CONFIRMED]
 - `alert_master`: alert_id (unique), product, project_location, status, created_at, updated_at.
 - `dpc_alert`: alert_id, asset_id, plant, defect_type, defect_side, wheel_count, defect_image_url,
-  status (DETECTED | ACTION_RECEIVED | ACTION_COMPLETED), action, action_by, action_sender_name,
+  status (DETECTED | ACTION_RECEIVED | ACTION_COMPLETED | ACTION_FAILED), action, action_by, action_sender_name,
   action_sender_phone, action_time, completed_time, feedback, is_alert_sync, last_reminder_sent_at, created_at.
-- `conveyor_alert`: same idea with defect_size, defect_reason, distance.
+- `conveyor_alert`: same idea with defect_size, defect_reason, distance; same status values; no feedback column.
 - `bot_configuration`: product, project_location, plant_name, channel_id, bot_code, active: which
   Zotoc channel/bot serves a product + site. **Recipients are not in our DB; Zotoc's channel decides
   who gets messages** (Q4).
