@@ -4,9 +4,12 @@ One entry per deployment. Owned by MASTER; deployment chats send their entry via
 
 ## alertService (this repo, live)
 Windows service "AlertService" on the Azure server (access: Shubham). Deployed by the GitHub Actions
-workflow "Deploy Alert" on a self-hosted Windows runner: on every push to `main` it runs
+workflow "Deploy Alert" on a self-hosted Windows runner: on every tag `v*` (D-012/D-014; before
+2026-12-09 on every push to `main`) it runs
 `mvn clean package -DskipTests` and `C:\CICDScripts\deploy-service.ps1` (jar folder
-`C:\Microservices\Alert`, health check `https://localhost:8084/actuator/health`). Note:
+`C:\Microservices\Alert`, health check `https://localhost:8084/actuator/health`). Status 2026-12-09: no runner is online for this repo, so no deploy from it has
+ever run; production runs the last deploy from MLIT18/AlertService (F-R, Q10). `VERSION` is now the tag
+name. Note:
 `application.properties` says `server.port=8092`, the health check uses 8084: confirm which is real.
 DB: Azure MySQL `rawan_db`, schema managed by JPA `ddl-auto=update`. WhatsApp provider: Zotoc,
 sender +91 73910 24243; channels and bots per product/site in `bot_configuration`.

@@ -15,7 +15,28 @@ attached, so it reads the code itself and pushes its own branch. No tokens in ch
 | **DEPLOY** / **SITE-<name>** | its entry in `docs/DEPLOYMENTS.md` (via handoff) | code |
 
 One task per role chat. New chat when the task is done or the chat gets long. Name chats
-`<ROLE> | <task>`.
+`<ROLE> | F<n> <short task>`; a second chat for the same task adds `v2`. Every role chat ends with a
+HANDOFF for MASTER.
+
+| Task | Chat name |
+|---|---|
+| (all) | `MASTER \| WhatsApp Alerter` |
+| F-S1 | `BACKEND \| F-S1 secrets to env vars` |
+| F-T | `BACKEND \| F-T offline tests` |
+| F-D | `BACKEND \| F-D deploy by tag` |
+| F-R | `DEPLOY \| F-R production runner` |
+| F1 | `META-SETUP \| F1 account, payment, token` |
+| F2 | `META-SETUP \| F2 templates` |
+| F3 | `WHATSAPP \| F3 Meta sender` |
+| F4 | `WHATSAPP \| F4 webhook` |
+| F5 | `BACKEND \| F5 provider switch` |
+| F6 | `BACKEND \| F6 ACK closes alert` |
+| F7 | `DEPLOY \| F7 release and webhook live` |
+| F8 | `TEST \| F8 end-to-end on test number` |
+| F9 | `SITE-Baga \| F9 DPC switch to Meta` |
+| F10 | `SITE-Conveyor \| F10 conveyor switch to Meta` |
+| F11 | `BACKEND \| F11 Zotoc off` |
+| F12 | `BACKEND \| F12 skip cutoff from config` |
 
 ## The loop for every task
 1. **MASTER** adds a STATUS row `F-<n>` and writes the opener.
@@ -53,11 +74,13 @@ Open risks / follow-ups / requests for other folders: ...
 |---|---|
 | alertService, all tests (includes `whatsapp/`) | `./mvnw test` (Maven wrapper in the repo root) |
 
-Today the only test is `contextLoads`, which starts the app against the production Azure DB. Until F-T
-gives a test profile, a test run needs that DB or fails: never run tests against production data.
+`./mvnw test` runs offline (F-T): H2 in memory, reminder scheduler off, Zotoc mocked.
+**Never** run the app locally with the default `application.properties` (`./mvnw spring-boot:run`):
+it connects to the production DB with real Zotoc credentials and the reminder scheduler can send real
+WhatsApp messages. Safe local run: a local MySQL, `--alerts.scheduling.enabled=false`, dummy Zotoc URLs.
 
-Deployment: until F-D is done, **every push or merge to `main` deploys to production** through the
-"Deploy Alert" workflow. MASTER merges only what is meant to go live.
+Deployment: only a tag `v*` deploys (F-D). A merge to `main` deploys nothing. No deployment until the
+combined release (D-014).
 
 ## Git and releases
 - One `main`. Branches `feat/...` (tasks), `fix/...` (bugs), `docs/...` (MASTER). PR per branch.
