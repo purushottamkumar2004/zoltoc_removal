@@ -86,9 +86,9 @@ message. The Meta replacement must cover every kind:
 | Kind | When | To | Variables |
 |---|---|---|---|
 | NEW_ALERT | 3.1 | the site channel | assetId, plant, defectType, defectSide, wheelNo, time (HH:mm), defectImageUrl, alertId, PRODUCT_TYPE, skipDefect=false |
-| RE_ALERT_AFTER_SKIP (DPC) | 3.1 when the same type + side + wheel was skipped earlier | the site channel | as NEW_ALERT + skipDefect=true, previousAlertId, previousAction, skippedBy, skippedDate, reAlertTitle "Still detected after skip" |
+| RE_ALERT_AFTER_SKIP (DPC) | 3.1 when a "Skip Defect" on the same plant + defect type + side + wheel was pressed at least `alerts.dpc.skip-realert-after` ago (default 3d, F12); a newer skip has no effect (plain NEW_ALERT); nothing is suppressed; a skip is never used up | the site channel | as NEW_ALERT + skipDefect=true, previousAlertId, previousAction, skippedBy, skippedDate, reAlertTitle "Still detected after skip" |
 | REMINDER (DPC) | every 4 h while status DETECTED (scheduler, runs every 60 s) | the site channel | as NEW_ALERT, same alertId, time "dd MMM h:mm a" |
-| SKIP_CONFIRMED (DPC) | 3.2 Skip Defect | the presser (sessionId) | time, returnTime (+3 days), actionSender {name, empId} |
+| SKIP_CONFIRMED (DPC) | 3.2 Skip Defect | the presser (sessionId) | time, returnTime (+3 days, hardcoded; F13), actionSender {name, empId} |
 | ACTION_COMPLETED | 3.4 SUCCESS | the presser | action, plant, defectType, time, wheelNo, alert_id, PRODUCT_TYPE, status "<action> Complete", actionSender, returnTime (skip) |
 | ALERT_CLOSED | 3.4 SUCCESS | the presser | action, plant, assetId, defectType, time, alert_id, status "Alert Closed", actionSender |
 Conveyor (`ConveyorAlertProcessor`, checked 2026-12-09) sends only NEW_ALERT, ACTION_COMPLETED and
@@ -201,6 +201,7 @@ Follow-ups (plain text, MetaMessages): SKIP_CONFIRMED, ACTION_COMPLETED, ALERT_C
 out when its variable is missing.
 
 ## 10. Config keys (`application.properties`, owned by BACKEND) [PROPOSED]
+- `alerts.dpc.skip-realert-after` = Duration (e.g. `3d`, `12h`), default 3 days [CONFIRMED, F12 PR #15].
 - `alerts.provider.<product>.<location>` = `ZOTOC` | `META` (default ZOTOC; blank/unknown = ZOTOC with a
   warning; keys match ignoring case and punctuation) [CONFIRMED, F5 PR #11]. Example:
   `alerts.provider.dpc.UTCL-Baga=META`.

@@ -82,7 +82,7 @@ column later if it is needed); an unknown or missing alertId answers FAILURE ins
   the exposed key must be rotated.
 - **Q7**: Who besides Zotoc calls `/api/alerts/action`, `/status`, `/details`, `/history`? If only Zotoc,
   they can go after F11.
-- **Q8**: The re-alert-after-skip cutoff is 5 minutes in production (testing value): intended 3 days?
+- ~~Q8~~: answered by F12 (PR #15): cutoff from `alerts.dpc.skip-realert-after`, default 3 days, same plant only.
 - **Q11**: Conveyor button labels: defined in Zotoc's conveyor bot; F3 assumes the same 3 as DPC. Confirm from Zotoc or the site.
 - **Q12**: Conveyor sites: is the request's `projectLocation` the same string as the alert's `plant`? One `alerts.provider` key covers a site only if they match. Check before F10.
 - **Q10**: Production runner: move it from MLIT18/AlertService to `zoltoc_removal`, or run both side by side?
