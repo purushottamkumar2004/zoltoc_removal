@@ -493,7 +493,8 @@ class DpcAlertProcessorTests {
         @Test
         @DisplayName("a Skip Defect whose ACK failed still triggers the re-alert, as it did while ACTION_RECEIVED")
         void skipLookupUnchanged() {
-            failedAlert("Skip Defect", LocalDateTime.now().minusMinutes(10));
+            // Older than the default 3-day cutoff (F12; was 10 minutes with the old 5-minute testing cutoff).
+            failedAlert("Skip Defect", LocalDateTime.now().minusDays(4));
 
             CreateAlertRequest r = new CreateAlertRequest();
             r.setProduct(ProductType.DPC);

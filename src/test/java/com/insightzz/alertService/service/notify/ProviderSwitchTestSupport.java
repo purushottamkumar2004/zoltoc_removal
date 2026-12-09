@@ -103,24 +103,37 @@ abstract class ProviderSwitchTestSupport {
         return alertService.createAlert(r);
     }
 
-    /** An older alert of the same defect that someone skipped 10 minutes ago (re-alert trigger). */
+    /**
+     * An older alert of the same defect that someone skipped 4 days ago: older than the default
+     * alerts.dpc.skip-realert-after (3 days), so it triggers a re-alert (F12; was 10 minutes with the old
+     * 5-minute testing cutoff).
+     */
     DpcAlertEntity skippedDpc(String defectType) {
-        DpcAlertEntity e = detectedDpc(defectType);
+        return skippedDpc(defectType, DPC_SITE, LocalDateTime.now().minusDays(4));
+    }
+
+    /** A "Skip Defect" press on an older alert of the same defect (side Left, wheel 4) at the given plant. */
+    DpcAlertEntity skippedDpc(String defectType, String plant, LocalDateTime skippedAt) {
+        DpcAlertEntity e = detectedDpc(defectType, plant);
         e.setStatus("ACTION_COMPLETED");
         e.setAction("Skip Defect");
         e.setActionBy("old-session");
         e.setActionSenderName("Skipper");
         e.setActionSenderPhone("919000000009");
-        e.setActionTime(LocalDateTime.now().minusMinutes(10));
+        e.setActionTime(skippedAt);
         return dpcAlertRepository.save(e);
     }
 
     DpcAlertEntity detectedDpc(String defectType) {
+        return detectedDpc(defectType, DPC_SITE);
+    }
+
+    DpcAlertEntity detectedDpc(String defectType, String plant) {
         String alertId = UUID.randomUUID().toString();
         alertMasterRepository.save(AlertMasterEntity.builder()
-                .alertId(alertId).product(ProductType.DPC).projectLocation(DPC_SITE).status("DETECTED").build());
+                .alertId(alertId).product(ProductType.DPC).projectLocation(plant).status("DETECTED").build());
         return dpcAlertRepository.save(DpcAlertEntity.builder()
-                .alertId(alertId).assetId("101").plant(DPC_SITE).defectType(defectType).defectSide("Left")
+                .alertId(alertId).assetId("101").plant(plant).defectType(defectType).defectSide("Left")
                 .wheelCount(4).defectImageUrl(IMAGE).status("DETECTED").isAlertSync(1).build());
     }
 
