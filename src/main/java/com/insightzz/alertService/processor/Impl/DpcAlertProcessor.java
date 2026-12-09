@@ -1,7 +1,6 @@
 package com.insightzz.alertService.processor.Impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.insightzz.alertService.client.ZoTokClient;
 import com.insightzz.alertService.dto.*;
 import com.insightzz.alertService.entity.AlertMasterEntity;
 import com.insightzz.alertService.entity.BotConfigurationEntity;
@@ -13,6 +12,8 @@ import com.insightzz.alertService.repository.AlertMasterRepository;
 import com.insightzz.alertService.repository.BotConfigurationRepository;
 import com.insightzz.alertService.repository.ConveyorAlertRepository;
 import com.insightzz.alertService.repository.DpcAlertRepository;
+import com.insightzz.alertService.service.notify.AlertSender;
+import com.insightzz.alertService.whatsapp.api.NotificationKind;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -37,7 +38,8 @@ public class DpcAlertProcessor implements AlertProcessor {
 
     private final BotConfigurationRepository botConfigurationRepository;
 
-    private final ZoTokClient zoTokClient;
+    // Every WhatsApp message goes through AlertSender (ZOTOC or META per product + location, F5).
+    private final AlertSender alertSender;
 //    @Transactional
 //    @Override
 //    public CreateAlertResponse createAlert(CreateAlertRequest request) {
@@ -283,17 +285,17 @@ public class DpcAlertProcessor implements AlertProcessor {
                     previousSkip == null ? null : previousSkip.getAlertId()
             );
 
-            BotRequest botRequest = BotRequest.builder()
-                    .code(bot.getBotCode())
-                    .prefilledVariables(vars)
-                    .build();
-
-            ZoTokMessageRequest message = ZoTokMessageRequest.builder()
-                    .channelId(bot.getChannelId())
-                    .bot(botRequest)
-                    .build();
-
-            zoTokClient.sendMessage(message);
+            alertSender.send(
+                    skipDefect
+                            ? NotificationKind.RE_ALERT_AFTER_SKIP
+                            : NotificationKind.NEW_ALERT,
+                    ProductType.DPC,
+                    request.getProjectLocation(),
+                    alertId,
+                    bot,
+                    null,
+                    null,
+                    vars);
 
             return CreateAlertResponse.builder()
                     .status("SUCCESS")
@@ -360,17 +362,16 @@ public class DpcAlertProcessor implements AlertProcessor {
         vars.put("alertId", entity.getAlertId());
         vars.put("PRODUCT_TYPE", ProductType.DPC.name());
 
-        BotRequest botRequest = BotRequest.builder()
-                .code(bot.getBotCode())
-                .prefilledVariables(vars)
-                .build();
-
-        ZoTokMessageRequest message = ZoTokMessageRequest.builder()
-                .channelId(bot.getChannelId())
-                .bot(botRequest)
-                .build();
-
-        zoTokClient.sendMessage(message);
+        // Location = the plant used by the scheduler for the bot lookup.
+        alertSender.send(
+                NotificationKind.REMINDER,
+                ProductType.DPC,
+                entity.getPlant(),
+                entity.getAlertId(),
+                bot,
+                null,
+                null,
+                vars);
     }
 
     @Override
@@ -549,20 +550,17 @@ public class DpcAlertProcessor implements AlertProcessor {
 
         vars.put("actionSender", sender);
 
-        BotRequest botRequest = BotRequest.builder()
-                .code(bot.getBotCode())
-                .prefilledVariables(vars)
-                .build();
-
-        ZoTokMessageRequest message = ZoTokMessageRequest.builder()
-                .channelId(bot.getChannelId())
-                .sessionId(entity.getActionBy())
-                .bot(botRequest)
-                .build();
-
         log.info("DPC Skip Defect Payload: {}", vars);
 
-        zoTokClient.sendMessage(message);
+        alertSender.send(
+                NotificationKind.SKIP_CONFIRMED,
+                ProductType.DPC,
+                entity.getPlant(),
+                entity.getAlertId(),
+                bot,
+                entity.getActionBy(),
+                entity.getActionSenderPhone(),
+                vars);
     }
 
     @Override
@@ -743,20 +741,18 @@ public class DpcAlertProcessor implements AlertProcessor {
                     )
             );
         }
-        BotRequest botRequest = BotRequest.builder()
-                .code(bot.getBotCode())
-                .prefilledVariables(vars)
-                .build();
-
-        ZoTokMessageRequest message = ZoTokMessageRequest.builder()
-                .channelId(bot.getChannelId())
-                .sessionId(entity.getActionBy())
-                .bot(botRequest)
-                .build();
 
         log.info("DPC Action Completed Payload: {}", vars);
 
-        zoTokClient.sendMessage(message);
+        alertSender.send(
+                NotificationKind.ACTION_COMPLETED,
+                ProductType.DPC,
+                entity.getPlant(),
+                entity.getAlertId(),
+                bot,
+                entity.getActionBy(),
+                entity.getActionSenderPhone(),
+                vars);
     }
 
     private void sendAlertClosed(
@@ -802,19 +798,14 @@ public class DpcAlertProcessor implements AlertProcessor {
                 "actionSender",
                 sender);
 
-        BotRequest botRequest =
-                BotRequest.builder()
-                        .code(bot.getBotCode())
-                        .prefilledVariables(vars)
-                        .build();
-
-        ZoTokMessageRequest message =
-                ZoTokMessageRequest.builder()
-                        .channelId(bot.getChannelId())
-                        .sessionId(entity.getActionBy())
-                        .bot(botRequest)
-                        .build();
-
-        zoTokClient.sendMessage(message);
+        alertSender.send(
+                NotificationKind.ALERT_CLOSED,
+                ProductType.DPC,
+                entity.getPlant(),
+                entity.getAlertId(),
+                bot,
+                entity.getActionBy(),
+                entity.getActionSenderPhone(),
+                vars);
     }
 }
