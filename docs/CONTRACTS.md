@@ -126,12 +126,21 @@ Alerts (NEW_ALERT, RE_ALERT_AFTER_SKIP, REMINDER) = template messages, one reque
 header image (link = defectImageUrl), body parameters in the template's order, 3 quick-reply buttons
 with payload `<PRODUCT>|RAISE|<alertId>`, `<PRODUCT>|SKIP|<alertId>`, `<PRODUCT>|FALSE|<alertId>`.
 
-## 8. Webhook (served by the module, same app and host) [PROPOSED]
+## 8. Webhook (served by the module, same app and host) [CONFIRMED, F4 PR #9]
 `/whatsapp/webhook`. GET: answer `hub.challenge` when `hub.verify_token` matches config. POST: check
 `X-Hub-Signature-256` (HMAC-SHA256 of the raw body with the app secret), reject otherwise; answer 200
 at once; drop a message id already seen; button tap -> payload -> `ButtonActionListener`
 (RAISE -> "Raise Alarm", SKIP -> "Skip Defect", FALSE -> "False Defect"; sender phone from `from`,
 name from `contacts[].profile.name`). Delivery statuses are logged, not passed on.
+- As built (F4): secrets from env `WHATSAPP_VERIFY_TOKEN` (whatsapp.verify-token) and `WHATSAPP_APP_SECRET`
+  (whatsapp.app-secret). Without them the app starts; GET answers 403, POST 401. A correctly signed body
+  that is not a WhatsApp event answers 200 and is ignored. Accepts `button.payload` and
+  `interactive.button_reply.id`. Events are processed after the 200 on the module's executor
+  (`whatsapp-webhook-*` threads); a listener failure is logged, not retried (reminders cover it).
+  Dedupe: last 10 000 message ids in memory (lost on restart; the backend's IGNORED guard covers it).
+- The product prefix of the payload is logged, not passed on: the backend finds the alert by alertId
+  alone (`AlertServiceImpl.action` routes by `alert_master.product`). Exactly one ButtonActionListener
+  bean; with none (or two) the tap is logged and dropped. senderPhone = digits with country code.
 
 ## 9. Templates [PROPOSED; text fixed by F3, to submit in F2]
 Category UTILITY, language `en`, header IMAGE (link = defectImageUrl, must be public HTTPS), buttons
