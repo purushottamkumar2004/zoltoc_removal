@@ -115,7 +115,16 @@ public interface ButtonActionListener {
 - Alert kinds with toPhone set go only to that number; toPhone null = the site's recipient list.
   Phones reduced to digits; duplicates sent once. Missing variable -> "-". Alert without
   defectImageUrl or alertId -> ok=false, no request.
-- The backend routes each send to `ZoTokClient` or `AlertNotifier` by product + location (D-007).
+- The backend routes each send to `ZoTokClient` or `AlertNotifier` by product + location (D-007)
+  [CONFIRMED, F5 PR #11]: `service/notify/AlertSender` at all 8 send sites. New alerts are routed by the
+  request's `projectLocation`, reminders and follow-ups by the alert's `plant` (same strings as the
+  bot_configuration lookups). META: same variables map; toPhone = null for alert kinds,
+  `actionSenderPhone` for the follow-ups; SendResult logged (failure at ERROR); no Zotoc fallback; a
+  failed Meta send never fails the API call. ZOTOC: same request as before. The bot_configuration row
+  is still required for META sites until F11.
+- `ButtonActionListener` = `service/notify/AlertButtonActionListener`: ButtonAction -> ActionRequest
+  (sessionId = senderPhone, actionSender {name, empId = senderPhone}, assetId null) -> AlertService.action;
+  failures logged, not thrown.
 - Follow-ups to the presser (SKIP_CONFIRMED, ACTION_COMPLETED, ALERT_CLOSED) come right after a button
   press, inside WhatsApp's 24-hour reply window, so they are plain text messages, no template
   (D-015: if Meta refuses because the 24-hour window has closed, the result is ok=false and logged).
@@ -185,7 +194,9 @@ Follow-ups (plain text, MetaMessages): SKIP_CONFIRMED, ACTION_COMPLETED, ALERT_C
 out when its variable is missing.
 
 ## 10. Config keys (`application.properties`, owned by BACKEND) [PROPOSED]
-- `alerts.provider.<product>.<location>` = `ZOTOC` | `META` (default ZOTOC).
+- `alerts.provider.<product>.<location>` = `ZOTOC` | `META` (default ZOTOC; blank/unknown = ZOTOC with a
+  warning; keys match ignoring case and punctuation) [CONFIRMED, F5 PR #11]. Example:
+  `alerts.provider.dpc.UTCL-Baga=META`.
 - As read by F3 (`WhatsAppProperties`): `whatsapp.graph-version` (e.g. v23.0), `whatsapp.phone-number-id`,
   `whatsapp.templates.<product>.<kind>` (kinds new-alert, reminder, re-alert-after-skip), e.g.
   `whatsapp.templates.dpc.new-alert=dpc_defect_alert`, `whatsapp.recipients.<product>.<location>` (comma
