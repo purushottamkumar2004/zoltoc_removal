@@ -130,10 +130,11 @@ class MetaWhatsAppSenderTest {
                     .andExpect(jsonPath("$.template.components[0].parameters[0].image.link").value(IMAGE))
                     // body parameters in the fixed order
                     .andExpect(jsonPath("$.template.components[1].type").value("body"))
+                    // F14: Zotoc order, 5 params: plant, defectType, defectSide, wheelNo, time (no title, no assetId)
                     .andExpect(jsonPath("$.template.components[1].parameters[*].type",
-                            contains("text", "text", "text", "text", "text", "text", "text")))
+                            contains("text", "text", "text", "text", "text")))
                     .andExpect(jsonPath("$.template.components[1].parameters[*].text", contains(
-                            "New defect", PLANT, "42", "Wheel Missing", "Left", "7", "09 Dec 1:27 PM")))
+                            PLANT, "Wheel Missing", "Left", "7", "09 Dec 1:27 PM")))
                     // 3 quick-reply buttons
                     .andExpect(jsonPath("$.template.components[2].type").value("button"))
                     .andExpect(jsonPath("$.template.components[2].sub_type").value("quick_reply"))
@@ -190,14 +191,14 @@ class MetaWhatsAppSenderTest {
         }
 
         @Test
-        @DisplayName("REMINDER: reminder template and title, same buttons")
+        @DisplayName("REMINDER: same template and 5 params as NEW_ALERT (F14), same buttons")
         void reminder() {
             Map<String, Object> v = dpcAlertVars();
             v.put("time", "09 Dec 9:27 AM");
             server.expect(once(), requestTo(URL))
                     .andExpect(jsonPath("$.template.name").value("dpc_defect_alert"))
                     .andExpect(jsonPath("$.template.components[1].parameters[*].text", contains(
-                            "Reminder, no action yet", PLANT, "42", "Wheel Missing", "Left", "7", "09 Dec 9:27 AM")))
+                            PLANT, "Wheel Missing", "Left", "7", "09 Dec 9:27 AM")))
                     .andExpect(jsonPath("$.template.components[2].parameters[0].payload").value("DPC|RAISE|" + ALERT_ID))
                     .andRespond(withSuccess(ok("wamid.R"), MediaType.APPLICATION_JSON));
 
@@ -206,7 +207,7 @@ class MetaWhatsAppSenderTest {
         }
 
         @Test
-        @DisplayName("RE_ALERT_AFTER_SKIP: realert template, skippedBy and skippedDate last")
+        @DisplayName("RE_ALERT_AFTER_SKIP: realert template, F14 order, skippedBy and skippedDate last, no time")
         void reAlertAfterSkip() {
             Map<String, Object> v = dpcAlertVars();
             v.put("skipDefect", true);
@@ -219,7 +220,7 @@ class MetaWhatsAppSenderTest {
             server.expect(once(), requestTo(URL))
                     .andExpect(jsonPath("$.template.name").value("dpc_defect_realert"))
                     .andExpect(jsonPath("$.template.components[1].parameters[*].text", contains(
-                            PLANT, "42", "Wheel Missing", "Left", "7", "09 Dec 1:27 PM", "Ravi", "06 Dec 10:00 AM")))
+                            PLANT, "42", "Wheel Missing", "7", "Left", "Ravi", "06 Dec 10:00 AM")))
                     .andExpect(jsonPath("$.template.components[4].parameters[0].payload").value("DPC|FALSE|" + ALERT_ID))
                     .andRespond(withSuccess(ok("wamid.RA"), MediaType.APPLICATION_JSON));
 
@@ -265,7 +266,7 @@ class MetaWhatsAppSenderTest {
             v.put("defectType", "Wheel\nMissing\t  now");
             server.expect(once(), requestTo(URL))
                     .andExpect(jsonPath("$.template.components[1].parameters[*].text", contains(
-                            "New defect", PLANT, "42", "Wheel Missing now", "-", "7", "09 Dec 1:27 PM")))
+                            PLANT, "Wheel Missing now", "-", "7", "09 Dec 1:27 PM")))
                     .andRespond(withSuccess(ok("wamid.M"), MediaType.APPLICATION_JSON));
 
             assertThat(sender.send(dpc(NotificationKind.NEW_ALERT, v)).ok()).isTrue();
@@ -282,7 +283,7 @@ class MetaWhatsAppSenderTest {
         private static final String PRESSER = "919811112222";
 
         @Test
-        @DisplayName("SKIP_CONFIRMED: text to toPhone with time and return time")
+        @DisplayName("SKIP_CONFIRMED (DPC): Zotoc text to toPhone (F14); returnTime not shown")
         void skipConfirmed() {
             Map<String, Object> v = new HashMap<>();
             v.put("time", "09 Dec 1:30 PM");
@@ -296,8 +297,7 @@ class MetaWhatsAppSenderTest {
                     .andExpect(jsonPath("$.type").value("text"))
                     .andExpect(jsonPath("$.template").doesNotExist())
                     .andExpect(jsonPath("$.text.body").value(
-                            "Skip recorded by Ravi at 09 Dec 1:30 PM.\n"
-                                    + "This defect will alert again after 12 Dec 1:30 PM if it is still detected."))
+                            "*Alarm Skip Action Performed  By Ravi*\n09 Dec 1:30 PM\nReturns - if still seen"))
                     .andRespond(withSuccess(ok("wamid.S"), MediaType.APPLICATION_JSON));
 
             SendResult r = sender.send(new Notification(

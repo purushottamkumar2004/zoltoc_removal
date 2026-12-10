@@ -3,6 +3,7 @@ package com.insightzz.alertService.whatsapp.meta;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.insightzz.alertService.whatsapp.api.AlertNotifier;
+import com.insightzz.alertService.whatsapp.api.ButtonAction;
 import com.insightzz.alertService.whatsapp.api.Notification;
 import com.insightzz.alertService.whatsapp.api.SendResult;
 import com.insightzz.alertService.whatsapp.config.WhatsAppProperties;
@@ -118,7 +119,12 @@ public class MetaWhatsAppSender implements AlertNotifier {
         if (to.isEmpty()) {
             return SendResult.failure("toPhone missing: " + n.kind() + " goes to the person who pressed");
         }
-        Attempt a = post(MetaMessages.textMessage(to, MetaMessages.followUpText(n)));
+        String text = MetaMessages.followUpText(n);
+        if (text == null) {
+            return SendResult.failure(n.kind() + ": no text for action '" + MetaMessages.text(n, "action")
+                    + "' (expected \"" + ButtonAction.RAISE_ALARM + "\" or \"" + ButtonAction.FALSE_DEFECT + "\")");
+        }
+        Attempt a = post(MetaMessages.textMessage(to, text));
         return a.messageId != null ? SendResult.success(List.of(a.messageId)) : SendResult.failure(a.error);
     }
 
