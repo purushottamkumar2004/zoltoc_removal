@@ -13,14 +13,14 @@ import java.util.Map;
 /**
  * Builds Meta Cloud API request bodies (CONTRACTS 7) from a {@link Notification}.
  *
- * <p>Template body parameters, in this fixed order (the approved templates must use the same order):
+ * <p>Template body parameters, in this fixed order (the approved templates must use the same order;
+ * CONTRACTS 9):
  * <pre>
- * DPC, NEW_ALERT and REMINDER (dpc_defect_alert):
- *   {{1}} title ("New defect" | "Reminder, no action yet")  {{2}} plant  {{3}} assetId
- *   {{4}} defectType  {{5}} defectSide  {{6}} wheelNo  {{7}} time
- * DPC, RE_ALERT_AFTER_SKIP (dpc_defect_realert):
- *   {{1}} plant  {{2}} assetId  {{3}} defectType  {{4}} defectSide  {{5}} wheelNo  {{6}} time
- *   {{7}} skippedBy  {{8}} skippedDate
+ * DPC, NEW_ALERT and REMINDER (dpc_defect_alert), 5 parameters:
+ *   {{1}} plant  {{2}} defectType  {{3}} defectSide  {{4}} wheelNo  {{5}} time
+ * DPC, RE_ALERT_AFTER_SKIP (dpc_defect_realert), 7 parameters:
+ *   {{1}} plant  {{2}} assetId  {{3}} defectType  {{4}} wheelNo  {{5}} defectSide
+ *   {{6}} skippedBy  {{7}} skippedDate
  * CONVEYOR, any alert kind (conveyor_defect_alert):
  *   {{1}} title  {{2}} plant  {{3}} assetId  {{4}} defectType  {{5}} defectSize  {{6}} defectSide
  *   {{7}} defectAlertReason  {{8}} time
@@ -33,9 +33,29 @@ public final class MetaMessages {
     /** Sent in place of a missing value: Meta rejects empty text parameters. */
     static final String MISSING = "-";
 
+    /** Titles: {{1}} of the conveyor template only (the DPC templates have no title since F14). */
     static final String TITLE_NEW = "New defect";
     static final String TITLE_REMINDER = "Reminder, no action yet";
     static final String TITLE_REALERT = "Still detected after skip";
+
+    // ---- DPC follow-up texts (Zotoc wording, F14). One place: a wording change is one line here.
+    // %1$s = sender name, %2$s = time; a missing value is sent as "-". WhatsApp: *bold*.
+
+    /** SKIP_CONFIRMED, DPC (two spaces before "By", as Zotoc). */
+    static final String DPC_SKIP_CONFIRMED_TEXT =
+            "*Alarm Skip Action Performed  By %1$s*\n%2$s\nReturns - if still seen";
+
+    /** ACTION_ACK after a "False Defect" tap. */
+    static final String ACTION_ACK_FALSE_DEFECT_TEXT =
+            "*Alarm marked false by %1$s*\n%2$s\nSent to the Insightzz Vision Team for Review";
+
+    /** ACTION_ACK after a "Raise Alarm" tap. */
+    static final String ACTION_ACK_RAISE_ALARM_TEXT =
+            "*Alarm raised by %1$s*\n%2$s";
+
+    /** ACTION_COMPLETED, DPC, action "Raise Alarm" (fixed text, no variables). */
+    static final String DPC_RAISE_ALARM_COMPLETED_TEXT =
+            "*Alarm raised for 2 minutes*\nAction complete";
 
     /** Button order in the template; index = position. */
     static final List<String> BUTTON_ACTIONS = List.of("RAISE", "SKIP", "FALSE");
@@ -53,10 +73,10 @@ public final class MetaMessages {
                     "defectSide", "defectAlertReason", "time");
         }
         if (n.kind() == NotificationKind.RE_ALERT_AFTER_SKIP) {
-            return params(n, null, "plant", "assetId", "defectType", "defectSide", "wheelNo", "time",
+            return params(n, null, "plant", "assetId", "defectType", "wheelNo", "defectSide",
                     "skippedBy", "skippedDate");
         }
-        return params(n, title(n.kind()), "plant", "assetId", "defectType", "defectSide", "wheelNo", "time");
+        return params(n, null, "plant", "defectType", "defectSide", "wheelNo", "time");
     }
 
     /** Quick-reply payloads in button order (index 0, 1, 2). */
@@ -137,14 +157,29 @@ public final class MetaMessages {
 
     // ---------------------------------------------------------------- plain text (follow-ups)
 
-    /** Text for SKIP_CONFIRMED, ACTION_COMPLETED, ALERT_CLOSED from the variables Zotoc gets (CONTRACTS 5). */
+    /**
+     * Text for SKIP_CONFIRMED, ACTION_COMPLETED, ALERT_CLOSED, ACTION_ACK from the variables Zotoc gets
+     * (CONTRACTS 5). Null when the message cannot be built (ACTION_ACK with an action other than
+     * "Raise Alarm" or "False Defect"); the sender then answers ok=false and sends nothing.
+     */
     public static String followUpText(Notification n) {
         String product = n.product() == null ? "" : n.product().toUpperCase(Locale.ROOT);
         String senderName = senderName(n);
         StringBuilder sb = new StringBuilder();
 
         switch (n.kind()) {
+            case ACTION_ACK -> {
+                String format = actionAckFormat(text(n, "action"));
+                if (format == null) {
+                    return null;
+                }
+                return String.format(format, orMissing(senderName), orMissing(text(n, "time")));
+            }
             case SKIP_CONFIRMED -> {
+                if ("DPC".equals(product)) {
+                    return String.format(DPC_SKIP_CONFIRMED_TEXT,
+                            orMissing(senderName), orMissing(text(n, "time")));
+                }
                 sb.append("Skip recorded");
                 if (senderName != null) {
                     sb.append(" by ").append(senderName);
@@ -157,6 +192,10 @@ public final class MetaMessages {
                 }
             }
             case ACTION_COMPLETED, ALERT_CLOSED -> {
+                if (n.kind() == NotificationKind.ACTION_COMPLETED && "DPC".equals(product)
+                        && isAction(text(n, "action"), ButtonAction.RAISE_ALARM)) {
+                    return DPC_RAISE_ALARM_COMPLETED_TEXT;
+                }
                 String status = text(n, "status");
                 if (status == null) {
                     status = n.kind() == NotificationKind.ALERT_CLOSED ? "Alert Closed" : "Action Completed";
@@ -239,6 +278,29 @@ public final class MetaMessages {
         }
         String s = String.valueOf(v).trim();
         return s.isEmpty() || "null".equals(s) ? null : s;
+    }
+
+    /** Text format for an ACTION_ACK action label (case and spaces ignored); null for any other action. */
+    private static String actionAckFormat(String action) {
+        if (action == null) {
+            return null;
+        }
+        if (isAction(action, ButtonAction.FALSE_DEFECT)) {
+            return ACTION_ACK_FALSE_DEFECT_TEXT;
+        }
+        if (isAction(action, ButtonAction.RAISE_ALARM)) {
+            return ACTION_ACK_RAISE_ALARM_TEXT;
+        }
+        return null;
+    }
+
+    /** Action label equals the expected one, ignoring case and extra spaces. */
+    private static boolean isAction(String action, String expected) {
+        return action != null && action.trim().replaceAll("\\s+", " ").equalsIgnoreCase(expected);
+    }
+
+    private static String orMissing(String v) {
+        return v == null ? MISSING : v;
     }
 
     private static String senderName(Notification n) {
