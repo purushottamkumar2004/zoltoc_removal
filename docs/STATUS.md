@@ -1,13 +1,13 @@
 # Project status
 
-Owned by MASTER; updated after every handoff and every real-world run. Last updated: 2026-12-09 (after F-D).
+Owned by MASTER; updated after every handoff and every real-world run. Last updated: 2026-12-11 (v0.3).
 
 ## Current state (five lines)
 1. Goal: the 3 live projects alert through Meta WhatsApp Cloud API instead of Zotoc; Zotoc off by end of December 2026.
 2. The alertService (`zoltoc_removal`, Spring Boot) sends every WhatsApp message through Zotoc's bot API (`ZoTokClient`) and receives button presses on `/api/alerts/action`; plants poll it for actions and ACK (CONTRACTS 3).
 3. Safe baseline in v0.1 (c27cf0b): 8 offline tests (F-T), deploy only on tags (F-D). Nothing from this repo has ever been deployed: it has no online runner; production still runs the last deploy from MLIT18/AlertService.
 4. Meta: portfolio, WhatsApp account and number (+91 73910 11519) exist; verification in review; app in Development mode; payment, token, templates, webhook not done.
-5. Code complete for DPC (F3-F6, F12, F14, F15): tag v0.3 = the version to go live (not deployed yet, D-014). Before going live: F1 rest, F2 templates, Q4 recipients, F-R runner, F7. (code, tested locally). No deployment until one combined release (D-014); F-R (runner) before that. F-S1 postponed (D-013).
+5. Code complete for DPC (F3-F6, F12, F14, F15): tag v0.3 on 3677a9a = the version to go live (not deployed yet; F7). Before going live: F1 rest, F2 templates, Q4 recipients, F-R runner, F7. (code, tested locally). No deployment until one combined release (D-014); F-R (runner) before that. F-S1 postponed (D-013).
 
 ## Tasks
 Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` = done;
@@ -41,3 +41,4 @@ Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` =
 |---|---|---|---|
 | R-v0.1 | You | F-T, F-D, docs (F-S1 postponed) | tag v0.1 on c27cf0b (2026-12-09); 8 tests pass; NOT deployed (no runner, D-014) |
 | R-v0.2 | You | F3-F6, F12 merged; 120 tests pass; provider ZOTOC everywhere | tag on <commit>; not deployed (D-014) |
+| R-v0.3 | You | DPC go-live version: F3-F6, F12, F14, F15; 146 tests pass; all sites still ZOTOC | tag v0.3 on 3677a9a (2026-12-11); not deployed yet (F7) |
