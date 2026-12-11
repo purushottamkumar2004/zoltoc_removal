@@ -38,3 +38,13 @@ out; the "Raise Alarm" check never matches, so the PLC stop never runs. Confirm 
 
 ## Conveyor project 2 (live on Zotoc)
 Q3: probably UTCL-Dalla (listed in the code's `ProjectLocation` enum).
+
+## Meta WhatsApp configuration values (not secret)
+| Key | Value | Since |
+|---|---|---|
+| `whatsapp.phone-number-id` (number +91 73910 11519) | `1458340350702465` | 2026-12-11 |
+| `whatsapp.graph-version` | `v23.0` (F3 default suggestion; confirm at F7) | |
+| `whatsapp.template-language` | `en` (templates are "English") | 2026-12-11 |
+Secrets (`WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`) are set only as environment
+variables on the server, never here.
+

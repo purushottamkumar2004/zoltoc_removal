@@ -225,7 +225,7 @@ Plain texts on Meta, DPC (MetaMessages constants; a missing name or time is sent
   `whatsapp.templates.dpc.new-alert=dpc_defect_alert`, `whatsapp.recipients.<product>.<location>` (comma
   list, e.g. `whatsapp.recipients.dpc.utcl-baga=...`; keys match ignoring case and punctuation), optional
   `whatsapp.template-language` (en), `whatsapp.connect-timeout` (5s), `whatsapp.read-timeout` (15s).
-  `whatsapp.waba-id` is not used yet.
+  `whatsapp.waba-id` is not used yet. Value of `whatsapp.phone-number-id`: `1458340350702465` (DEPLOYMENTS).
 - Secrets only from environment variables on the server: `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`,
   `WHATSAPP_VERIFY_TOKEN`; the existing DB password and Zotoc keys move there too (F-S1).
 
