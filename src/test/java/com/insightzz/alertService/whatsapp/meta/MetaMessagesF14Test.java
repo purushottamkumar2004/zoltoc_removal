@@ -181,10 +181,10 @@ class MetaMessagesF14Test {
         }
 
         @Test
-        @DisplayName("ACTION_ACK, Raise Alarm (provisional wording)")
+        @DisplayName("ACTION_ACK, Raise Alarm: two lines")
         void ackRaiseAlarm() {
             assertThat(MetaMessages.followUpText(ack("Raise Alarm", "Ravi", "13:30")))
-                    .isEqualTo("*Alarm raise requested by Ravi*\n13:30\nThe alarm will be raised at the plant.");
+                    .isEqualTo("*Alarm raised by Ravi*\n13:30");
         }
 
         @Test
@@ -195,7 +195,7 @@ class MetaMessagesF14Test {
             v.put("actionSender", Map.of("name", "Asha", "empId", PRESSER));
             assertThat(MetaMessages.followUpText(
                     new Notification(NotificationKind.ACTION_ACK, "DPC", PLANT, ALERT_ID, PRESSER, v)))
-                    .isEqualTo("*Alarm raise requested by Asha*\n-\nThe alarm will be raised at the plant.");
+                    .isEqualTo("*Alarm raised by Asha*\n-");
         }
 
         @Test
@@ -203,6 +203,51 @@ class MetaMessagesF14Test {
         void ackOtherAction() {
             assertThat(MetaMessages.followUpText(ack("Skip Defect", "Ravi", "13:30"))).isNull();
             assertThat(MetaMessages.followUpText(ack(null, "Ravi", "13:30"))).isNull();
+        }
+
+        @Test
+        @DisplayName("ACTION_COMPLETED, DPC, Raise Alarm: fixed two-line text")
+        void actionCompletedDpcRaiseAlarm() {
+            Map<String, Object> v = completedVars(" raise alarm ");
+            assertThat(MetaMessages.followUpText(
+                    new Notification(NotificationKind.ACTION_COMPLETED, "DPC", PLANT, ALERT_ID, PRESSER, v)))
+                    .isEqualTo("*Alarm raised for 2 minutes*\nAction complete");
+        }
+
+        @Test
+        @DisplayName("ACTION_COMPLETED, DPC, other actions: old text")
+        void actionCompletedDpcOtherActions() {
+            for (String action : new String[]{"False Defect", "Skip Defect"}) {
+                Map<String, Object> v = completedVars(action);
+                v.put("status", action + " Complete");
+                assertThat(MetaMessages.followUpText(
+                        new Notification(NotificationKind.ACTION_COMPLETED, "DPC", PLANT, ALERT_ID, PRESSER, v)))
+                        .isEqualTo("DPC: " + action + " Complete\nPlant: UTCL-Baga\nDefect: Wheel Missing\n"
+                                + "Action: " + action + " by Ravi\nTime: 13:40\nAlert ID: " + ALERT_ID);
+            }
+        }
+
+        @Test
+        @DisplayName("ALERT_CLOSED, DPC, Raise Alarm: old text")
+        void alertClosedDpcRaiseAlarm() {
+            Map<String, Object> v = completedVars("Raise Alarm");
+            v.put("status", "Alert Closed");
+            assertThat(MetaMessages.followUpText(
+                    new Notification(NotificationKind.ALERT_CLOSED, "DPC", PLANT, ALERT_ID, PRESSER, v)))
+                    .isEqualTo("DPC: Alert Closed\nPlant: UTCL-Baga\nDefect: Wheel Missing\n"
+                            + "Action: Raise Alarm by Ravi\nTime: 13:40\nAlert ID: " + ALERT_ID);
+        }
+
+        private Map<String, Object> completedVars(String action) {
+            Map<String, Object> v = new HashMap<>();
+            v.put("action", action);
+            v.put("plant", PLANT);
+            v.put("defectType", "Wheel Missing");
+            v.put("time", "13:40");
+            v.put("alert_id", ALERT_ID);
+            v.put("status", "Raise Alarm Complete");
+            v.put("actionSender", Map.of("name", "Ravi", "empId", PRESSER));
+            return v;
         }
 
         @Test

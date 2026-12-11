@@ -309,7 +309,7 @@ class MetaWhatsAppSenderTest {
         }
 
         @Test
-        @DisplayName("ACTION_COMPLETED: status, plant, defect, wheel, action by, time, alert id")
+        @DisplayName("ACTION_COMPLETED, DPC, Raise Alarm: fixed text (F14)")
         void actionCompleted() {
             Map<String, Object> v = new HashMap<>();
             v.put("action", "Raise Alarm");
@@ -326,8 +326,7 @@ class MetaWhatsAppSenderTest {
                     .andExpect(jsonPath("$.to").value(PRESSER))
                     .andExpect(jsonPath("$.type").value("text"))
                     .andExpect(jsonPath("$.text.body").value(
-                            "DPC: Raise Alarm Complete\nPlant: UTCL-Baga\nDefect: Wheel Missing\nWheel: 7\n"
-                                    + "Action: Raise Alarm by Ravi\nTime: 09 Dec 1:40 PM\nAlert ID: " + ALERT_ID))
+                            "*Alarm raised for 2 minutes*\nAction complete"))
                     .andRespond(withSuccess(ok("wamid.AC"), MediaType.APPLICATION_JSON));
 
             assertThat(sender.send(new Notification(

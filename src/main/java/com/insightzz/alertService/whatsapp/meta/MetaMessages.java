@@ -49,9 +49,13 @@ public final class MetaMessages {
     static final String ACTION_ACK_FALSE_DEFECT_TEXT =
             "*Alarm marked false by %1$s*\n%2$s\nSent to the Insightzz Vision Team for Review";
 
-    /** ACTION_ACK after a "Raise Alarm" tap (provisional wording, MASTER to confirm). */
+    /** ACTION_ACK after a "Raise Alarm" tap. */
     static final String ACTION_ACK_RAISE_ALARM_TEXT =
-            "*Alarm raise requested by %1$s*\n%2$s\nThe alarm will be raised at the plant.";
+            "*Alarm raised by %1$s*\n%2$s";
+
+    /** ACTION_COMPLETED, DPC, action "Raise Alarm" (fixed text, no variables). */
+    static final String DPC_RAISE_ALARM_COMPLETED_TEXT =
+            "*Alarm raised for 2 minutes*\nAction complete";
 
     /** Button order in the template; index = position. */
     static final List<String> BUTTON_ACTIONS = List.of("RAISE", "SKIP", "FALSE");
@@ -188,6 +192,10 @@ public final class MetaMessages {
                 }
             }
             case ACTION_COMPLETED, ALERT_CLOSED -> {
+                if (n.kind() == NotificationKind.ACTION_COMPLETED && "DPC".equals(product)
+                        && isAction(text(n, "action"), ButtonAction.RAISE_ALARM)) {
+                    return DPC_RAISE_ALARM_COMPLETED_TEXT;
+                }
                 String status = text(n, "status");
                 if (status == null) {
                     status = n.kind() == NotificationKind.ALERT_CLOSED ? "Alert Closed" : "Action Completed";
@@ -277,14 +285,18 @@ public final class MetaMessages {
         if (action == null) {
             return null;
         }
-        String a = action.trim().replaceAll("\\s+", " ");
-        if (a.equalsIgnoreCase(ButtonAction.FALSE_DEFECT)) {
+        if (isAction(action, ButtonAction.FALSE_DEFECT)) {
             return ACTION_ACK_FALSE_DEFECT_TEXT;
         }
-        if (a.equalsIgnoreCase(ButtonAction.RAISE_ALARM)) {
+        if (isAction(action, ButtonAction.RAISE_ALARM)) {
             return ACTION_ACK_RAISE_ALARM_TEXT;
         }
         return null;
+    }
+
+    /** Action label equals the expected one, ignoring case and extra spaces. */
+    private static boolean isAction(String action, String expected) {
+        return action != null && action.trim().replaceAll("\\s+", " ").equalsIgnoreCase(expected);
     }
 
     private static String orMissing(String v) {
