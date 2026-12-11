@@ -88,6 +88,7 @@ message. The Meta replacement must cover every kind:
 | NEW_ALERT | 3.1 | the site channel | assetId, plant, defectType, defectSide, wheelNo, time (HH:mm), defectImageUrl, alertId, PRODUCT_TYPE, skipDefect=false |
 | RE_ALERT_AFTER_SKIP (DPC) | 3.1 when a "Skip Defect" on the same plant + defect type + side + wheel was pressed at least `alerts.dpc.skip-realert-after` ago (default 3d, F12); a newer skip has no effect (plain NEW_ALERT); nothing is suppressed; a skip is never used up | the site channel | as NEW_ALERT + skipDefect=true, previousAlertId, previousAction, skippedBy, skippedDate, reAlertTitle "Still detected after skip" |
 | REMINDER (DPC) | every 4 h while status DETECTED (scheduler, runs every 60 s) | the site channel | as NEW_ALERT, same alertId, time "dd MMM h:mm a" |
+| ACTION_ACK (Meta only, F15) | 3.2 Raise Alarm or False Defect tap accepted (not IGNORED) | the presser | action, actionSenderName, time |
 | SKIP_CONFIRMED (DPC) | 3.2 Skip Defect | the presser (sessionId) | time, returnTime (+3 days, hardcoded; F13), actionSender {name, empId} |
 | ACTION_COMPLETED | 3.4 SUCCESS | the presser | action, plant, defectType, time, wheelNo, alert_id, PRODUCT_TYPE, status "<action> Complete", actionSender, returnTime (skip) |
 | ALERT_CLOSED | 3.4 SUCCESS | the presser | action, plant, assetId, defectType, time, alert_id, status "Alert Closed", actionSender |
@@ -131,7 +132,7 @@ public interface ButtonActionListener {
   is still required for META sites until F11.
 - `ButtonActionListener` = `service/notify/AlertButtonActionListener`: ButtonAction -> ActionRequest
   (sessionId = senderPhone, actionSender {name, empId = senderPhone}, assetId null) -> AlertService.action;
-  failures logged, not thrown.
+  failures logged, not thrown. Since F15 it also sends ACTION_ACK to the tapper after an accepted Raise Alarm / False Defect.
 - Follow-ups to the presser (SKIP_CONFIRMED, ACTION_COMPLETED, ALERT_CLOSED) come right after a button
   press, inside WhatsApp's 24-hour reply window, so they are plain text messages, no template
   (D-015: if Meta refuses because the 24-hour window has closed, the result is ok=false and logged).
@@ -162,28 +163,36 @@ name from `contacts[].profile.name`). Delivery statuses are logged, not passed o
 Category UTILITY, language `en`, header IMAGE (link = defectImageUrl, must be public HTTPS), buttons
 QUICK_REPLY in this order: 0 "Raise Alarm", 1 "Skip 3 days", 2 "False Defect" (payloads by index, CONTRACTS 7).
 
-`dpc_defect_alert` (NEW_ALERT, REMINDER)
+`dpc_defect_alert` (NEW_ALERT and REMINDER; Zotoc's wording, D-018, F14)
 ```
-DPC defect alert: {{1}}
-Plant: {{2}}
-Asset ID: {{3}}
-Defect: {{4}}, {{5}} side, wheel {{6}}
-Detected at: {{7}}
-Please choose an action below.
-```
-{{1}} "New defect" | "Reminder, no action yet"; {{2}} plant; {{3}} assetId; {{4}} defectType; {{5}} defectSide; {{6}} wheelNo; {{7}} time.
+*DPC DEFECT ALERT*
 
-`dpc_defect_realert` (RE_ALERT_AFTER_SKIP)
+A defect has been detected by the DPC inspection system.
+
+====================
+*Plant Name:* {{1}}
+*Defect Type:* {{2}}
+*Defect Side:* {{3}}
+*Wheel Number:* {{4}}
+*Detection Time:* {{5}}
+====================
+Please select an action.
 ```
-DPC defect still detected after skip.
-Plant: {{1}}
-Asset ID: {{2}}
-Defect: {{3}}, {{4}} side, wheel {{5}}
-Detected at: {{6}}
-Skipped by {{7}} on {{8}}.
-Please choose an action below.
+{{1}} plant; {{2}} defectType; {{3}} defectSide; {{4}} wheelNo; {{5}} time ("dd MMM h:mm a"). REMINDER looks the same as NEW_ALERT.
+
+`dpc_defect_realert` (RE_ALERT_AFTER_SKIP; Zotoc's wording, D-018, F14)
 ```
-{{1}} plant; {{2}} assetId; {{3}} defectType; {{4}} defectSide; {{5}} wheelNo; {{6}} time; {{7}} skippedBy; {{8}} skippedDate.
+*Attention Required: Previously Skipped Defect Detected Again*
+========================
+*Plant Name:* {{1}}
+*Asset ID:* {{2}}
+*Defect Type:* {{3}}
+*Wheel Number:* {{4}}
+*Defect Side:* {{5}}
+========================
+Defect previously skipped by *{{6}}* on *{{7}}* and needs re-inspection
+```
+{{1}} plant; {{2}} assetId; {{3}} defectType; {{4}} wheelNo; {{5}} defectSide; {{6}} skippedBy; {{7}} skippedDate.
 
 `conveyor_defect_alert` (conveyor NEW_ALERT)
 ```
@@ -197,8 +206,14 @@ Please choose an action below.
 ```
 {{1}} title; {{2}} plant; {{3}} assetId; {{4}} defectType; {{5}} defectSize; {{6}} defectSide; {{7}} defectAlertReason; {{8}} time.
 
-Follow-ups (plain text, MetaMessages): SKIP_CONFIRMED, ACTION_COMPLETED, ALERT_CLOSED; a line is left
-out when its variable is missing.
+Plain texts on Meta, DPC (MetaMessages constants; a missing name or time is sent as "-"):
+| Message | Text |
+|---|---|
+| ACTION_ACK, Raise Alarm (tap accepted) | `*Alarm raised by <name>*\n<time>` |
+| ACTION_ACK, False Defect (tap accepted) | `*Alarm marked false by <name>*\n<time>\nSent to the Insightzz Vision Team for Review` |
+| SKIP_CONFIRMED | `*Alarm Skip Action Performed  By <name>*\n<time>\nReturns - if still seen` |
+| ACTION_COMPLETED after Raise Alarm | `*Alarm raised for 2 minutes*\nAction complete` |
+| other ACTION_COMPLETED, ALERT_CLOSED, conveyor | unchanged F3 texts (conveyor later) |
 
 ## 10. Config keys (`application.properties`, owned by BACKEND) [PROPOSED]
 - `alerts.dpc.skip-realert-after` = Duration (e.g. `3d`, `12h`), default 3 days [CONFIRMED, F12 PR #15].

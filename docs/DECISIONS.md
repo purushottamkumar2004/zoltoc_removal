@@ -72,6 +72,11 @@ queue moves on; no message is sent; the plant still gets `{status: FAILURE}` (CO
 decided: conveyor keeps the failure feedback in the log only (no new column for now; add an append-only
 column later if it is needed); an unknown or missing alertId answers FAILURE instead of HTTP 500.
 
+## D-018 | 2026-12 | Accepted | DPC messages on Meta use Zotoc's wording; conveyor later
+Owner decision (2026-12-10): operators should see the same messages as today. F14 matched the two DPC
+templates and the follow-up texts to Zotoc's screenshots; F15 added the reply after a Raise Alarm /
+False Defect tap (Zotoc's bot did it). Conveyor texts are done later, after Baga is on Meta.
+
 ## Open questions
 - **Q2**: Zotoc contract notice period.
 - **Q3**: Name and location of the second conveyor project (the code's `ProjectLocation` enum lists UTCL_DHAR and UTCL_DALLA: is it UTCL-Dalla?).
