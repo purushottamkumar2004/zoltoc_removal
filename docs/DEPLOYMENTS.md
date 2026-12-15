@@ -43,8 +43,24 @@ Q3: probably UTCL-Dalla (listed in the code's `ProjectLocation` enum).
 | Key | Value | Since |
 |---|---|---|
 | `whatsapp.phone-number-id` (number +91 73910 11519) | `1458340350702465` | 2026-12-11 |
-| `whatsapp.graph-version` | `v23.0` (F3 default suggestion; confirm at F7) | |
+| `whatsapp.graph-version` | `v23.0` works; app is on v27.0, prefer `v27.0` at F7 | 2026-12-15 |
+| Meta app id (`insightzz_alerter`) | `1494438792541484` | 2026-12-15 |
+| WhatsApp Business Account id | `2037221330291327` | 2026-12-15 |
 | `whatsapp.template-language` | `en` (templates are "English") | 2026-12-11 |
 Secrets (`WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`) are set only as environment
 variables on the server, never here.
+
+## Meta go-live checklist (found in live tests, 2026-12-15)
+1. The WhatsApp account must be subscribed to the app, or no tap or status ever reaches the webhook:
+   `GET /v23.0/2037221330291327/subscribed_apps` must list `insightzz_alerter` (done 2026-12-15 with
+   `POST .../subscribed_apps`). Check again after any Meta account change.
+2. Webhook Callback URL = the server's `/whatsapp/webhook` (F7); verify token = `WHATSAPP_VERIFY_TOKEN`;
+   `messages` field subscribed. A laptop tunnel was used for tests; replace it at F7.
+3. Payment: prepaid funds (UPI, Rs 301 on 2026-12-15). When funds run out ALL alerts stop: top up
+   regularly or switch to a card with auto-pay before go-live.
+4. Template pacing: a new template's first sends come back `held_for_quality_assessment` (Meta holds
+   them until quality is known; released later or dropped with error 132015). Before switching Baga
+   (F9), send a few real-looking alerts to people at the site so `dpc_defect_alert` gets a quality rating.
+5. Image header: the link must be a direct public HTTPS image (not a share page); Meta fetches it.
+6. App is Unpublished (development mode); publish it if real events do not arrive after step 1.
 
