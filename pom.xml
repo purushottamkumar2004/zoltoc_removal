@@ -73,11 +73,12 @@
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-		<!-- In-memory database for tests only (F-T): tests never touch the Azure MySQL -->
+		<!-- In-memory database for the tests (F-T) and the local profile (F17); runtime scope so the
+		     local profile can use it. Production never selects it: its datasource URL is MySQL. -->
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
-			<scope>test</scope>
+			<scope>runtime</scope>
 		</dependency>
 	</dependencies>
 	<dependencyManagement>
