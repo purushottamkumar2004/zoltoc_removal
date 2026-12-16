@@ -64,3 +64,15 @@ variables on the server, never here.
 5. Image header: the link must be a direct public HTTPS image (not a share page); Meta fetches it.
 6. App is Unpublished (development mode); publish it if real events do not arrive after step 1.
 
+## Local end-to-end run (F17, laptop, never production)
+```
+./mvnw -q package -DskipTests
+export WHATSAPP_TOKEN=... WHATSAPP_APP_SECRET=... WHATSAPP_VERIFY_TOKEN=... LOCAL_TEST_PHONE=91XXXXXXXXXX
+java -jar target/alertService-0.0.1-SNAPSHOT.jar --spring.profiles.active=local     # port 8092, H2 in memory
+cloudflared tunnel --url http://localhost:8092      # Meta Callback URL = https://<tunnel>/whatsapp/webhook
+curl -s -X POST localhost:8092/api/alerts/internal/create -H 'Content-Type: application/json' -d '{"product":"DPC","projectLocation":"UTCL-Baga","payload":{"assetId":101,"plant":"UTCL-Baga","defectType":"Wheel Missing","defectSide":"LEFT","wheelCount":3,"defectImageUrl":"https://upload.wikimedia.org/wikipedia/commons/3/3f/Fronalpstock_big.jpg","createDateTime":"2026-12-15 20:15:00"}}'
+curl -s localhost:8092/api/alerts/DPC/UTCL-Baga/pendingRaiseAlarm
+curl -s -X POST localhost:8092/api/alerts/UTCL-Baga/raiseAlarm -H 'Content-Type: application/json' -d '{"alertId":"<alertId>","location":"UTCL-Baga","status":"SUCCESS","feedback":"local test"}'
+```
+Stopping the app clears everything (in memory).
+
