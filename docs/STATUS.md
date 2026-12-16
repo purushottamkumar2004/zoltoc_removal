@@ -34,6 +34,7 @@ Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` =
 | F-R | DEPLOY (Shubham) | Before the first real release: register the production self-hosted runner on `zoltoc_removal` (Q10: move it from MLIT18/AlertService or run a second one); confirm health-check port 8084 vs `server.port=8092`; check whether `deploy-service.ps1` uses `$env:VERSION` (now the tag, was the SHA) | A test tag deploys and the health check passes |
 | F14 (DONE, PR #17) | WHATSAPP | DPC Meta messages read exactly like today's Zotoc messages (D-018); new kind ACTION_ACK | Templates and texts as CONTRACTS 5/9; tests |
 | F15 (DONE, PR #18: main 146 passed, 0 failed, verified by MASTER) | BACKEND | Reply after an accepted Meta tap on Raise Alarm / False Defect (ACTION_ACK) | Tap -> reply to the tapper; IGNORED -> nothing |
+| F17 (DONE, PR #26: 153 passed, verified by MASTER) | BACKEND | Local profile: run the real app on a laptop safely (H2, no Zotoc, scheduler off, DPC UTCL-Baga on META) for F8 | `--spring.profiles.active=local` starts with no external call; run steps in DEPLOYMENTS |
 | F13 (low; Zotoc only since F14) | BACKEND | SKIP_CONFIRMED still says return time = +3 days (hardcoded); on Meta DPC no longer shows it; take it from `alerts.dpc.skip-realert-after` (F12) so the message matches when the key is changed | Message return time follows the config; test |
 
 ## Releases
