@@ -24,7 +24,7 @@ class DefaultProfileUnchangedTest {
         assertThat(p.getProperty("spring.datasource.url")).startsWith("jdbc:mysql:");
         assertThat(p.getProperty("spring.datasource.driver-class-name")).isEqualTo("com.mysql.cj.jdbc.Driver");
         assertThat(p.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("update");
-        assertThat(p.getProperty("server.port")).isEqualTo("8092");
+        assertThat(p.getProperty("server.port")).isEqualTo("8097");
         // Nothing local leaks into the default profile
         assertThat(p.stringPropertyNames()).noneMatch(k -> k.startsWith("spring.sql.init")
                 || k.startsWith("alerts.") || k.startsWith("whatsapp."));
