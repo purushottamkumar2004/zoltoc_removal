@@ -62,7 +62,8 @@ variables on the server, never here.
    them until quality is known; released later or dropped with error 132015). Before switching Baga
    (F9), send a few real-looking alerts to people at the site so `dpc_defect_alert` gets a quality rating.
 5. Image header: the link must be a direct public HTTPS image (not a share page); Meta fetches it.
-6. App is Unpublished (development mode); publish it if real events do not arrive after step 1.
+6. App is Unpublished (development mode). Meta says unpublished apps receive only dashboard test webhooks; publish it before go-live (needs icon 1024x1024, privacy policy URL, category).
+7. `WHATSAPP_APP_SECRET` must be the App secret of `insightzz_alerter` (App settings > Basic), or every webhook POST is refused with "signature invalid". Reset the secret and the token at go-live (both were shared in chat during tests).
 
 ## Local end-to-end run (F17, laptop, never production)
 ```
