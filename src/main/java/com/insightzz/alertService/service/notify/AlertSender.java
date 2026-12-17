@@ -41,11 +41,20 @@ public class AlertSender {
      * @param product   DPC or CONVEYOR
      * @param location  the string used for the bot_configuration lookup of this send
      * @param alertId   the alert the message is about
-     * @param bot       the bot_configuration row found by the caller (used by ZOTOC only)
+     * @param bot       the bot_configuration row found by the caller (used by ZOTOC only; null on META, F18)
      * @param sessionId ZOTOC: the Zotoc session to reply to (null for alert kinds, as before)
      * @param toPhone   META: null for alert kinds (site recipient list), the presser's phone for follow-ups
      * @param variables the variables both providers get (CONTRACTS 5)
      */
+    /**
+     * F18: true when {@code alerts.provider.<product>.<location>} resolves to META. The callers then skip the
+     * bot_configuration lookup (a META site needs no row); on ZOTOC they look it up exactly as before.
+     * Use the same location as the {@link #send} that follows.
+     */
+    public boolean usesMeta(ProductType product, String location) {
+        return providers.providerFor(product, location) == AlertProvider.META;
+    }
+
     public void send(NotificationKind kind,
                      ProductType product,
                      String location,
