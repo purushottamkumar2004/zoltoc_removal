@@ -69,11 +69,11 @@ variables on the server, never here.
 ```
 ./mvnw -q package -DskipTests
 export WHATSAPP_TOKEN=... WHATSAPP_APP_SECRET=... WHATSAPP_VERIFY_TOKEN=... LOCAL_TEST_PHONE=91XXXXXXXXXX
-java -jar target/alertService-0.0.1-SNAPSHOT.jar --spring.profiles.active=local     # port 8092, H2 in memory
-cloudflared tunnel --url http://localhost:8092      # Meta Callback URL = https://<tunnel>/whatsapp/webhook
-curl -s -X POST localhost:8092/api/alerts/internal/create -H 'Content-Type: application/json' -d '{"product":"DPC","projectLocation":"UTCL-Baga","payload":{"assetId":101,"plant":"UTCL-Baga","defectType":"Wheel Missing","defectSide":"LEFT","wheelCount":3,"defectImageUrl":"https://upload.wikimedia.org/wikipedia/commons/3/3f/Fronalpstock_big.jpg","createDateTime":"2026-12-15 20:15:00"}}'
-curl -s localhost:8092/api/alerts/DPC/UTCL-Baga/pendingRaiseAlarm
-curl -s -X POST localhost:8092/api/alerts/UTCL-Baga/raiseAlarm -H 'Content-Type: application/json' -d '{"alertId":"<alertId>","location":"UTCL-Baga","status":"SUCCESS","feedback":"local test"}'
+java -jar target/alertService-0.0.1-SNAPSHOT.jar --spring.profiles.active=local     # port 8097, H2 in memory
+cloudflared tunnel --url http://localhost:8097      # Meta Callback URL = https://<tunnel>/whatsapp/webhook
+curl -s -X POST localhost:8097/api/alerts/internal/create -H 'Content-Type: application/json' -d '{"product":"DPC","projectLocation":"UTCL-Baga","payload":{"assetId":101,"plant":"UTCL-Baga","defectType":"Wheel Missing","defectSide":"LEFT","wheelCount":3,"defectImageUrl":"https://upload.wikimedia.org/wikipedia/commons/3/3f/Fronalpstock_big.jpg","createDateTime":"2026-12-15 20:15:00"}}'
+curl -s localhost:8097/api/alerts/DPC/UTCL-Baga/pendingRaiseAlarm
+curl -s -X POST localhost:8097/api/alerts/UTCL-Baga/raiseAlarm -H 'Content-Type: application/json' -d '{"alertId":"<alertId>","location":"UTCL-Baga","status":"SUCCESS","feedback":"local test"}'
 ```
 Stopping the app clears everything (in memory).
 8. Defect images are SAS links that expire after 7 days: a REMINDER (every 4 h) or any Meta send for an alert
@@ -90,10 +90,21 @@ Stopping the app clears everything (in memory).
   (C:\CICDScripts\deploy-service.ps1, C:\Microservices\Gateway).
 - Route `alert-service`: `/api/alerts/**` -> `http://localhost:8092` (our alertService, plain HTTP behind the
   gateway). JwtAuthFilter lets `^/api/alerts/.*$` through without a JWT (plants send none).
-- Port question answered: the alertService runs on 8092. 8084 is the WAGON service, so the old health check on 8084 checked the wrong service; fixed by F20 (PR #32) to
-  `http://localhost:8092/actuator/health` (Shubham to confirm deploy-service.ps1 accepts http://).
-- Meta webhook (Q13): add a gateway route `/whatsapp/**` -> `http://localhost:8092` with NO JWT filter (also add
+- Port question answered: the alertService runs on 8092. 8084 is the WAGON service, so the old health check on 8084 checked the wrong service; fixed by F20 (PR #32), and since
+  PR #35 the new alertService runs on 8097: `http://localhost:8097/actuator/health` (Shubham to confirm deploy-service.ps1 accepts http://).
+- Meta webhook (Q13): add a gateway route `/whatsapp/**` -> `http://localhost:8097` (new alertService) with NO JWT filter (also add
   `^/whatsapp/.*$` to the JwtAuthFilter pass-through list). The gateway passes the body and the
   X-Hub-Signature-256 header unchanged. Callback URL at F7: `https://insightzz-analytics.com:8082/whatsapp/webhook`.
   Not verified yet whether Meta accepts a non-443 port: check with "Verify and save" right after the route exists.
+
+## Two alertServices side by side (D-020, 2026-12-17)
+- OLD alertService (MLIT18/AlertService, Zotoc): port 8092, gateway route `/api/alerts/**` -> 8092. Plants and the
+  main server keep using it until the switch-over.
+- NEW alertService (this repo): port 8097. Gateway `/whatsapp/**` -> 8097 (GW-1).
+- Switch-over = change the gateway route `/api/alerts/**` from 8092 to 8097; rollback = change it back.
+- MUST be settled before F7: the deploy workflow still uses `-ServiceName AlertService` and
+  `-JarPath C:\Microservices\Alert`, the same as the OLD service, so a deploy would REPLACE the old service
+  while the gateway still sends `/api/alerts/**` to 8092 (plants would get errors). Give the new service its own
+  name and folder (e.g. AlertServiceMeta, C:\Microservices\AlertMeta) with Shubham (task F21).
+- Both services use the same database; only one of them may serve the plants at a time.
 
