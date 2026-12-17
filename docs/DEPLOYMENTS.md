@@ -78,8 +78,8 @@ curl -s -X POST localhost:8092/api/alerts/UTCL-Baga/raiseAlarm -H 'Content-Type:
 Stopping the app clears everything (in memory).
 8. Defect images are SAS links that expire after 7 days: a REMINDER (every 4 h) or any Meta send for an alert
    older than 7 days fails, because Meta must download the image (Zotoc may show a broken image instead).
-   Fix on the plant side (longer expiry) or decide to accept it (Q14).
-9. Images must be JPEG or PNG and at most 5 MB for Meta; check the camera format at each site (.bmp fails).
+   Accepted by the owner (D-019): expiry stays 7 days.
+9. Images must be JPEG or PNG and at most 5 MB for Meta; check the camera format at each site (.bmp fails). Baga: .jpg.
 10. The plant reaches the alertService through `https://insightzz-analytics.com:8082/api/alerts/...`. Meta's
    webhook must reach `/whatsapp/webhook` of the same alertService over HTTPS: confirm with Shubham how
    8082 routes to the alertService and add that path (Q13).
