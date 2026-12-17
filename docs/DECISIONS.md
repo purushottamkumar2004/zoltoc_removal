@@ -82,6 +82,11 @@ Owner decision (2026-12-17): data_sync.py keeps the 7-day SAS expiry. Consequenc
 for an alert older than 7 days (mainly the 4-hour REMINDER of an alert nobody acted on) fails because Meta
 cannot download the image; it is logged as a failed send. Baga cameras save .jpg (accepted by Meta).
 
+## D-020 | 2026-12 | Accepted | New alertService on port 8097, side by side with the old one
+Owner decision (2026-12-17): the new alertService (this repo) listens on 8097; the old one stays on 8092.
+Meta's webhook goes to 8097 through the gateway (GW-1). The switch-over moves the gateway route
+`/api/alerts/**` from 8092 to 8097, and rollback moves it back. Needs F21 first (own service name and folder).
+
 ## Open questions
 - **Q2**: Zotoc contract notice period.
 - **Q3**: Name and location of the second conveyor project (the code's `ProjectLocation` enum lists UTCL_DHAR and UTCL_DALLA: is it UTCL-Dalla?).
