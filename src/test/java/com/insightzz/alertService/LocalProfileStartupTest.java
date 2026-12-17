@@ -139,7 +139,7 @@ class LocalProfileStartupTest {
     @Test
     void actuatorExposesHealthOnly() {
         assertThat(environment.getProperty("management.endpoints.web.exposure.include")).isEqualTo("health");
-        assertThat(environment.getProperty("server.port")).isEqualTo("8092");
+        assertThat(environment.getProperty("server.port")).isEqualTo("8097");
     }
 
     @Test
