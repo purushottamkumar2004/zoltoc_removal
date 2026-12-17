@@ -94,7 +94,7 @@ cannot download the image; it is logged as a failed send. Baga cameras save .jpg
   they can go after F11.
 - ~~Q8~~: answered by F12 (PR #15): cutoff from `alerts.dpc.skip-realert-after`, default 3 days, same plant only.
 - **Q11**: Conveyor button labels: defined in Zotoc's conveyor bot; F3 assumes the same 3 as DPC. Confirm from Zotoc or the site.
-- **Q13**: How is the alertService exposed (insightzz-analytics.com:8082 gateway or proxy?), and can `/whatsapp/webhook` be routed to it over HTTPS for Meta? (Shubham, before F7)
+- ~~Q13~~: answered (DEPLOYMENTS, gateway section): 8082 is the HTTPS gateway, `/api/alerts/**` -> 8092; `/whatsapp/**` needs route GW-1. Open part: does Meta accept port 8082?
 - ~~Q14~~: answered by D-019 (keep 7 days).
 - **Q12**: Conveyor sites: is the request's `projectLocation` the same string as the alert's `plant`? One `alerts.provider` key covers a site only if they match. Check before F10.
 - **Q10**: Production runner: move it from MLIT18/AlertService to `zoltoc_removal`, or run both side by side?
