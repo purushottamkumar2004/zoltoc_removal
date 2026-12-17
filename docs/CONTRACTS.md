@@ -128,8 +128,8 @@ public interface ButtonActionListener {
   request's `projectLocation`, reminders and follow-ups by the alert's `plant` (same strings as the
   bot_configuration lookups). META: same variables map; toPhone = null for alert kinds,
   `actionSenderPhone` for the follow-ups; SendResult logged (failure at ERROR); no Zotoc fallback; a
-  failed Meta send never fails the API call. ZOTOC: same request as before. The bot_configuration row
-  is still required for META sites until F11.
+  failed Meta send never fails the API call. ZOTOC: same request as before. Since F18 (PR #32) a META site
+  needs no bot_configuration row; a ZOTOC site still does (unchanged).
 - `ButtonActionListener` = `service/notify/AlertButtonActionListener`: ButtonAction -> ActionRequest
   (sessionId = senderPhone, actionSender {name, empId = senderPhone}, assetId null) -> AlertService.action;
   failures logged, not thrown. Since F15 it also sends ACTION_ACK to the tapper after an accepted Raise Alarm / False Defect.
