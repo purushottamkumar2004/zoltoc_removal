@@ -90,8 +90,8 @@ Stopping the app clears everything (in memory).
   (C:\CICDScripts\deploy-service.ps1, C:\Microservices\Gateway).
 - Route `alert-service`: `/api/alerts/**` -> `http://localhost:8092` (our alertService, plain HTTP behind the
   gateway). JwtAuthFilter lets `^/api/alerts/.*$` through without a JWT (plants send none).
-- Port question answered: the alertService runs on 8092. 8084 is the WAGON service, so our workflow's health
-  check `https://localhost:8084/actuator/health` checks the wrong service and always passes (task F20).
+- Port question answered: the alertService runs on 8092. 8084 is the WAGON service, so the old health check on 8084 checked the wrong service; fixed by F20 (PR #32) to
+  `http://localhost:8092/actuator/health` (Shubham to confirm deploy-service.ps1 accepts http://).
 - Meta webhook (Q13): add a gateway route `/whatsapp/**` -> `http://localhost:8092` with NO JWT filter (also add
   `^/whatsapp/.*$` to the JwtAuthFilter pass-through list). The gateway passes the body and the
   X-Hub-Signature-256 header unchanged. Callback URL at F7: `https://insightzz-analytics.com:8082/whatsapp/webhook`.
