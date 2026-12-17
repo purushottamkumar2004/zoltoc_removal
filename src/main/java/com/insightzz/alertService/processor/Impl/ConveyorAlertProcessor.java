@@ -79,8 +79,10 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
             conveyorAlertRepository.save(entity);
 
-            BotConfigurationEntity bot =
-                    botConfigurationRepository
+            // ZOTOC only; a META site needs no bot_configuration row (F18).
+            BotConfigurationEntity bot = alertSender.usesMeta(CONVEYOR, request.getProjectLocation())
+                    ? null
+                    : botConfigurationRepository
                             .findByProductAndProjectLocationAndActiveTrue(
                                     CONVEYOR,
                                     request.getProjectLocation()
@@ -421,9 +423,12 @@ public class ConveyorAlertProcessor implements AlertProcessor {
 
         conveyorAlertRepository.save(entity);
 
-        BotConfigurationEntity bot =
+        // ZOTOC only; a META site needs no bot_configuration row (F18).
+        BotConfigurationEntity bot = alertSender.usesMeta(CONVEYOR, entity.getPlant())
 
-                botConfigurationRepository
+                ? null
+
+                : botConfigurationRepository
 
                         .findByProductAndProjectLocationAndActiveTrue(
 

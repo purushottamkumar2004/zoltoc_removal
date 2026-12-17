@@ -219,9 +219,10 @@ public class DpcAlertProcessor implements AlertProcessor {
             // False = new defect; true = re-alert after a previous skip.
             boolean skipDefect = previousSkip != null;
 
-            // Find active DPC bot configuration.
-            BotConfigurationEntity bot =
-                    botConfigurationRepository
+            // Find active DPC bot configuration (ZOTOC only; a META site needs no row, F18).
+            BotConfigurationEntity bot = alertSender.usesMeta(ProductType.DPC, request.getProjectLocation())
+                    ? null
+                    : botConfigurationRepository
                             .findByProductAndProjectLocationAndActiveTrue(
                                     ProductType.DPC,
                                     request.getProjectLocation()
@@ -478,9 +479,12 @@ public class DpcAlertProcessor implements AlertProcessor {
 //                    ) + " if still seen";
 //
 //            responseBuilder.message(returnMessage);
-            BotConfigurationEntity bot =
+            // ZOTOC only; a META site needs no bot_configuration row (F18).
+            BotConfigurationEntity bot = alertSender.usesMeta(DPC, entity.getPlant())
 
-                    botConfigurationRepository
+                    ? null
+
+                    : botConfigurationRepository
 
                             .findByProductAndProjectLocationAndActiveTrue(
 
@@ -633,9 +637,12 @@ public class DpcAlertProcessor implements AlertProcessor {
         entity.setFeedback(request.getFeedback());
         dpcAlertRepository.save(entity);
 
-        BotConfigurationEntity bot =
+        // ZOTOC only; a META site needs no bot_configuration row (F18).
+        BotConfigurationEntity bot = alertSender.usesMeta(DPC, entity.getPlant())
 
-                botConfigurationRepository
+                ? null
+
+                : botConfigurationRepository
 
                         .findByProductAndProjectLocationAndActiveTrue(
 

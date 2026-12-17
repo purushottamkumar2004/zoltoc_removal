@@ -7,6 +7,7 @@ import com.insightzz.alertService.enums.ProductType;
 import com.insightzz.alertService.processor.Impl.DpcAlertProcessor;
 import com.insightzz.alertService.repository.BotConfigurationRepository;
 import com.insightzz.alertService.repository.DpcAlertRepository;
+import com.insightzz.alertService.service.notify.AlertSender;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,7 @@ public class DpcAlertReminderScheduler {
     private final DpcAlertRepository dpcAlertRepository;
     private final BotConfigurationRepository botConfigurationRepository;
     private final DpcAlertProcessor dpcAlertProcessor;
+    private final AlertSender alertSender;
 
     @Scheduled(fixedDelay = 60000)
     public void resendPendingDpcAlerts() {
@@ -48,8 +50,10 @@ public class DpcAlertReminderScheduler {
                     continue;
                 }
 
-                BotConfigurationEntity bot =
-                        botConfigurationRepository
+                // ZOTOC only; a META site needs no bot_configuration row (F18).
+                BotConfigurationEntity bot = alertSender.usesMeta(ProductType.DPC, current.getPlant())
+                        ? null
+                        : botConfigurationRepository
                                 .findByProductAndProjectLocationAndActiveTrue(
                                         ProductType.DPC,
                                         current.getPlant()
