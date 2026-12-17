@@ -233,3 +233,23 @@ Plain texts on Meta, DPC (MetaMessages constants; a missing name or time is sent
 - Columns and keys are append-only; removing one needs a D-entry and a migration plan.
 - The plant-facing endpoints 3.3 and 3.4 and the create endpoint 3.1 keep their paths and bodies.
 - With provider ZOTOC everything behaves exactly as today.
+
+## 12. Plant side at Baga (facts from the plant-side chat, 2026-12-17; data_sync.py, plc_alarm.py, whatsapp_sync_config.xml)
+- Alert creation: data_sync posts batches (max 10) to the MAIN SERVER, not to the alertService:
+  `POST https://insightzz-analytics.com:8082/api/dpc/UTCL-Baga/syncAlertDataDPCTableHandler`, keys uppercase
+  (ID = assetId, DEFECT_TYPE, DEFECT_SIDE, WHEEL_COUNT, IMAGE_PATH, CREATE_DATETIME "YYYY-MM-DD HH:MM:SS" IST).
+  The main server then calls 3.1 (exact mapping not known on the plant side).
+- Image: Azure Blob `insightzzblobstorage/insightzzwhatappcontainer/whatsapp_defects/<id>_<file>`, sent as a
+  read-only SAS HTTPS link (public, direct file). The SAS link EXPIRES AFTER 7 DAYS.
+- Poll (3.3): `GET https://insightzz-analytics.com:8082/api/alerts/DPC/UTCL-Baga/pendingRaiseAlarm` about every
+  3 s, one action per poll; NO_DATA / errors / timeouts are ignored and retried next loop.
+- Actions: Raise Alarm = PLC Modbus 192.168.1.5:502 register 4101 for 120 s (ACK sent after it ends, ~2 min
+  after the press); Skip = defects_table.whatsapp_defect_status = now + 3 days; False = FALSE.
+- ACK (3.4): `POST https://insightzz-analytics.com:8082/api/alerts/UTCL-Baga/raiseAlarm` for ALL three actions,
+  status only SUCCESS or FAILURE (missing defect row = SUCCESS). A non-SUCCESS answer is retried every loop up
+  to MAX_ACK_ATTEMPTS = 20; the counter resets while the backend keeps returning the action as pending.
+  With F6 the action stops being pending after a FAILURE ACK, so the plant stops after at most 20 retries.
+- Plant-side limits: max 3 alerts per 60 min per site (RATE_LIMIT_*); repeats (same type and side, +-2 wheels,
+  last 24 h or inside a skip period) are filtered in the detection code before data_sync.
+- No Zotoc dependency on the plant side.
+

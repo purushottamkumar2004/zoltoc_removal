@@ -89,6 +89,8 @@ False Defect tap (Zotoc's bot did it). Conveyor texts are done later, after Baga
   they can go after F11.
 - ~~Q8~~: answered by F12 (PR #15): cutoff from `alerts.dpc.skip-realert-after`, default 3 days, same plant only.
 - **Q11**: Conveyor button labels: defined in Zotoc's conveyor bot; F3 assumes the same 3 as DPC. Confirm from Zotoc or the site.
+- **Q13**: How is the alertService exposed (insightzz-analytics.com:8082 gateway or proxy?), and can `/whatsapp/webhook` be routed to it over HTTPS for Meta? (Shubham, before F7)
+- **Q14**: Defect image SAS links expire after 7 days: extend the expiry in data_sync.py (plant side), or accept that reminders older than 7 days fail on Meta?
 - **Q12**: Conveyor sites: is the request's `projectLocation` the same string as the alert's `plant`? One `alerts.provider` key covers a site only if they match. Check before F10.
 - **Q10**: Production runner: move it from MLIT18/AlertService to `zoltoc_removal`, or run both side by side?
 - **Q9**: After Zotoc is off: remove `ZoTokClient`, `bot_configuration`, `zotok_token` and the Zotoc-only endpoints, or keep them as rollback for a while?
