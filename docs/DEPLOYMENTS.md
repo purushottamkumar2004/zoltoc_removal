@@ -84,3 +84,16 @@ Stopping the app clears everything (in memory).
    webhook must reach `/whatsapp/webhook` of the same alertService over HTTPS: confirm with Shubham how
    8082 routes to the alertService and add that path (Q13).
 
+## Gateway in front of the alertService (from purushottamkumar2004/Gateway-Purush, branch `purush`, 2026-12-17)
+- `insightzz-analytics.com:8082` = Spring Cloud Gateway with HTTPS (server.ssl, JKS for insightzz-analytics.com,
+  profile prod), deployed by its own workflow "Deploy Gateway" on the same self-hosted Windows runner
+  (C:\CICDScripts\deploy-service.ps1, C:\Microservices\Gateway).
+- Route `alert-service`: `/api/alerts/**` -> `http://localhost:8092` (our alertService, plain HTTP behind the
+  gateway). JwtAuthFilter lets `^/api/alerts/.*$` through without a JWT (plants send none).
+- Port question answered: the alertService runs on 8092. 8084 is the WAGON service, so our workflow's health
+  check `https://localhost:8084/actuator/health` checks the wrong service and always passes (task F20).
+- Meta webhook (Q13): add a gateway route `/whatsapp/**` -> `http://localhost:8092` with NO JWT filter (also add
+  `^/whatsapp/.*$` to the JwtAuthFilter pass-through list). The gateway passes the body and the
+  X-Hub-Signature-256 header unchanged. Callback URL at F7: `https://insightzz-analytics.com:8082/whatsapp/webhook`.
+  Not verified yet whether Meta accepts a non-443 port: check with "Verify and save" right after the route exists.
+
