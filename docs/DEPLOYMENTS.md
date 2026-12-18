@@ -107,4 +107,6 @@ Stopping the app clears everything (in memory).
   while the gateway still sends `/api/alerts/**` to 8092 (plants would get errors). Give the new service its own
   name and folder (e.g. AlertServiceMeta, C:\Microservices\AlertMeta) with Shubham (task F21).
 - Both services use the same database; only one of them may serve the plants at a time.
+11. Swagger (F22) is ON by default: decide at F7 whether production sets `SWAGGER_ENABLED=false`. On the server it is
+   only on the service port (8097), not through the gateway.
 
