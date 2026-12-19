@@ -48,5 +48,6 @@ Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` =
 | R-v0.1 | You | F-T, F-D, docs (F-S1 postponed) | tag v0.1 on c27cf0b (2026-12-09); 8 tests pass; NOT deployed (no runner, D-014) |
 | R-v0.2 | You | F3-F6, F12 merged; 120 tests pass; provider ZOTOC everywhere | tag on <commit>; not deployed (D-014) |
 | R-v0.3 | You | DPC go-live version: F3-F6, F12, F14, F15; 146 tests pass; all sites still ZOTOC | tag v0.3 on 3677a9a (2026-12-11); not deployed yet (F7) |
-| F23 | BACKEND | In-memory "nothing pending" flag for the plant poll + `@Index` on dpc_alert/conveyor_alert (D-022) | open |
+| F23 | BACKEND | In-memory "nothing pending" flag + `openAlerts` in the poll response + `@Index` on dpc_alert/conveyor_alert (D-022) | open |
+| SP-1 | PLANT | Smart polling in `data_sync.py`: poll only while `openAlerts` > 0, 5-min safety poll (D-022) | open, after F23 |
 
