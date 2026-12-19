@@ -87,6 +87,13 @@ Owner decision (2026-12-17): the new alertService (this repo) listens on 8097; t
 Meta's webhook goes to 8097 through the gateway (GW-1). The switch-over moves the gateway route
 `/api/alerts/**` from 8092 to 8097, and rollback moves it back. Needs F21 first (own service name and folder).
 
+## D-021 | 2026-12 | Accepted | Work in zoltoc_removal; deploy from whatsapp_deploymet
+Owner decision (2026-12-19): all development continues in `purushottamkumar2004/zoltoc_removal` (with docs/).
+`purushottamkumar2004/whatsapp_deploymet` is the deployment copy: code only, no docs/, no history (first push
+2026-12-19 from zoltoc_removal main 6996e06 as commit be2851a). Before a deployment it is updated from
+zoltoc_removal main (DEPLOYMENTS, "Updating the deployment repo"). The server runner (F-R) connects to
+whatsapp_deploymet. Never change code only in whatsapp_deploymet.
+
 ## Open questions
 - **Q2**: Zotoc contract notice period.
 - **Q3**: Name and location of the second conveyor project (the code's `ProjectLocation` enum lists UTCL_DHAR and UTCL_DALLA: is it UTCL-Dalla?).
