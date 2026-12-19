@@ -122,3 +122,10 @@ F-D implemented D-012 (PR #5): a merge to `main` deploys nothing, a tag `v*` dep
 (2026-12-09): no production deployment for now; F3-F6 are built and tested locally, then shipped
 together in one release. Before it, F-R registers a runner on this repo (none is online today, so no
 deploy from this repo has ever run).
+
+## D-022 (2026-12-19): keep polling; reduce its cost instead of a push connection
+The plant keeps polling `pendingRaiseAlarm`. Its cost is cut by the database index (`idx_dpc_alert_pending`,
+`idx_conveyor_alert_pending`) and F23 (in-memory "nothing pending" flag, plus `@Index` on the entities).
+A push connection (SSE, "F24": stream + catch-up poll + heartbeat + stale-tap limit) was discussed and is
+deferred; revisit after the Baga switch-over if needed.
+
