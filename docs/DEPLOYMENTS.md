@@ -114,7 +114,8 @@ Stopping the app clears everything (in memory).
 `whatsapp_deploymet` = code from zoltoc_removal `main`, without `docs/`. To update it before a deployment (Linux):
 ```
 cd ~/Documents
-rm -rf wa-sync && git clone https://github.com/purushottamkumar2004/zoltoc_removal.git wa-sync-src
+rm -rf wa-sync wa-sync-src
+git clone https://github.com/purushottamkumar2004/zoltoc_removal.git wa-sync-src
 git clone https://github.com/purushottamkumar2004/whatsapp_deploymet.git wa-sync
 cd wa-sync && git rm -rq . && cd ..
 git -C wa-sync-src archive main | tar -x -C wa-sync && rm -rf wa-sync/docs
