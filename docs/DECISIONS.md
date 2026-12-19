@@ -128,4 +128,9 @@ The plant keeps polling `pendingRaiseAlarm`. Its cost is cut by the database ind
 `idx_conveyor_alert_pending`) and F23 (in-memory "nothing pending" flag, plus `@Index` on the entities).
 A push connection (SSE, "F24": stream + catch-up poll + heartbeat + stale-tap limit) was discussed and is
 deferred; revisit after the Baga switch-over if needed.
+D-022 addendum (2026-12-19), target 300 sites: smart polling. The plant polls every 3 s only while one of its
+alerts waits for an operator response, and stops when the poll response field `openAlerts` (new, additive: count
+of the plant's alerts still waiting) is 0. Safety poll every 5 min; one poll at startup; slow to 15-30 s after
+10 min without a response. `openAlerts` is part of F23; the plant change is a plant-chat task after F23.
+F24 (push) kept in reserve. F23 relies on one running copy of the service.
 
