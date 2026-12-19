@@ -110,3 +110,16 @@ Stopping the app clears everything (in memory).
 11. Swagger (F22) is ON by default: decide at F7 whether production sets `SWAGGER_ENABLED=false`. On the server it is
    only on the service port (8097), not through the gateway.
 
+## Updating the deployment repo (D-021)
+`whatsapp_deploymet` = code from zoltoc_removal `main`, without `docs/`. To update it before a deployment (Linux):
+```
+cd ~/Documents
+rm -rf wa-sync && git clone https://github.com/purushottamkumar2004/zoltoc_removal.git wa-sync-src
+git clone https://github.com/purushottamkumar2004/whatsapp_deploymet.git wa-sync
+cd wa-sync && git rm -rq . && cd ..
+git -C wa-sync-src archive main | tar -x -C wa-sync && rm -rf wa-sync/docs
+cd wa-sync && git add -A && git commit -m "Update from zoltoc_removal $(git -C ../wa-sync-src rev-parse --short main)" && git push
+cd .. && rm -rf wa-sync wa-sync-src
+```
+Then tag the release in whatsapp_deploymet (Releases > tag v0.N), which deploys once the runner is connected (F-R).
+
