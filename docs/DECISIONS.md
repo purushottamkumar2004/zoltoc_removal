@@ -96,7 +96,7 @@ whatsapp_deploymet. Never change code only in whatsapp_deploymet.
 
 ## Open questions
 - **Q2**: Zotoc contract notice period.
-- **Q3**: Name and location of the second conveyor project (the code's `ProjectLocation` enum lists UTCL_DHAR and UTCL_DALLA: is it UTCL-Dalla?).
+- ~~Q3~~: answered 2026-12-19: the two conveyor sites are UTCL-Dhar and UTCL-Dalla (`bot_configuration` rows 1 and 2).
 - **Q4**: Who receives alerts per product and site? Today Zotoc's channel decides (`bot_configuration.channel_id`); our DB has no recipient list. Get the list from Zotoc before switching.
 - **Q5**: Privacy policy URL on the company website (needed to switch the Meta app to Live mode).
 - **Q6**: Should the plant code (`data_sync.py`, `plc_alarm.py`, conveyor sync) move into this repo?
@@ -108,7 +108,7 @@ whatsapp_deploymet. Never change code only in whatsapp_deploymet.
 - **Q11**: Conveyor button labels: defined in Zotoc's conveyor bot; F3 assumes the same 3 as DPC. Confirm from Zotoc or the site.
 - ~~Q13~~: answered (DEPLOYMENTS, gateway section): 8082 is the HTTPS gateway, `/api/alerts/**` -> 8092; `/whatsapp/**` needs route GW-1. Open part: does Meta accept port 8082?
 - ~~Q14~~: answered by D-019 (keep 7 days).
-- **Q12**: Conveyor sites: is the request's `projectLocation` the same string as the alert's `plant`? One `alerts.provider` key covers a site only if they match. Check before F10.
+- ~~Q12~~: answered 2026-12-19 from `bot_configuration`: `project_location` = `plant_name` for every site (UTCL-Baga, UTCL-Dhar, UTCL-Dalla), so one `alerts.provider.<product>.<site>` key covers a site.
 - **Q10**: Production runner: move it from MLIT18/AlertService to `zoltoc_removal`, or run both side by side?
 - **Q9**: After Zotoc is off: remove `ZoTokClient`, `bot_configuration`, `zotok_token` and the Zotoc-only endpoints, or keep them as rollback for a while?
 

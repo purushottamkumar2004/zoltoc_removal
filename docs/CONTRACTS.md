@@ -253,3 +253,12 @@ Plain texts on Meta, DPC (MetaMessages constants; a missing name or time is sent
   last 24 h or inside a skip period) are filtered in the detection code before data_sync.
 - No Zotoc dependency on the plant side.
 
+## 13. Sites today (`bot_configuration`, read 2026-12-19)
+| id | product | project_location = plant_name | Zotoc bot_code | provider key at switch-over |
+|---|---|---|---|---|
+| 3 | DPC | UTCL-Baga | BROD18 | `alerts.provider.dpc.UTCL-Baga=META` |
+| 1 | CONVEYOR | UTCL-Dhar | BROD18 | `alerts.provider.conveyor.UTCL-Dhar=META` |
+| 2 | CONVEYOR | UTCL-Dalla | BROD18 | `alerts.provider.conveyor.UTCL-Dalla=META` |
+All sites share bot code BROD18 with their own channel_id. The rows stay as long as a site is on ZOTOC; a META site
+does not need its row (F18). New sites need no row.
+
