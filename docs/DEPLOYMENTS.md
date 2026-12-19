@@ -124,3 +124,22 @@ cd .. && rm -rf wa-sync wa-sync-src
 ```
 Then tag the release in whatsapp_deploymet (Releases > tag v0.N), which deploys once the runner is connected (F-R).
 
+## Production WhatsApp settings (2026-12-19)
+All Meta settings for the new service are now in `src/main/resources/application.properties` (inside the jar):
+graph version, phone number id, templates, Baga recipients (test phone only until Q4), verify token,
+`alerts.provider.dpc.UTCL-Baga=META`, and `alerts.scheduling.enabled=false` (until the switch-over F9).
+The token and App secret are **not** in the repo (the repo is public, and Meta can revoke tokens found
+in public code). They live in a properties file on the server, in a `config` folder next to the jar:
+
+```
+C:\Microservices\AlertMeta\alertService-meta.jar
+C:\Microservices\AlertMeta\config\application.properties   <- two lines:
+    whatsapp.token=<permanent token>
+    whatsapp.app-secret=<App secret>
+```
+Spring Boot reads `config\application.properties` from the folder the service is started in, and its values
+win over the ones in the jar, so any setting can be changed there without a rebuild (e.g. the recipients).
+If the Windows service starts in another folder, add
+`--spring.config.additional-location=file:C:/Microservices/AlertMeta/config/` to its java command.
+At the switch-over: `alerts.scheduling.enabled=true` and the real Baga list, in the jar or in this file.
+
