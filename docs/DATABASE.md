@@ -139,6 +139,14 @@ never the token itself), is_default, active. Today one row (1458340350702465).
 ### 2.6 `config_audit`
 id, entity, entity_id, action (CREATE/UPDATE/DISABLE), changed_by, changed_at, before_json, after_json.
 
+### 2.6a Where the real tables differ from 2.1-2.6 (F19a, `db/migration/V2__site_config.sql`)
+| Table | Difference | Why |
+|---|---|---|
+| `whatsapp_template` | extra generated column `site_scope` = `COALESCE(site_id, 0)`; the unique key is (product_code, kind, site_scope) | a MySQL unique key treats every NULL as different, so (product_code, kind, site_id) would accept two product defaults for the same kind |
+| `alert_product` | `reminder_interval_minutes` and `realert_after_skip_days` may be NULL = the product does not have it | the code sends no reminder and no re-alert for CONVEYOR (CONTRACTS 5); its seed row has NULL in both |
+| `whatsapp_account` | unique key on `phone_number_id` | one row per sending number |
+| `config_audit` | `entity_id` is varchar(100); indexes (entity, entity_id, changed_at) and (changed_at) | `alert_product` is identified by its code, not by a number |
+
 ### 2.7 How the service uses it
 - One `SiteConfigService` replaces the three lookups that read properties today
   (`AlertProviderProperties.providerFor`, `WhatsAppProperties.recipientsFor`, `.templateFor`).

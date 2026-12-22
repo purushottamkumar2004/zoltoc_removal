@@ -1,6 +1,7 @@
 package com.insightzz.alertService.service.notify;
 
 import com.insightzz.alertService.client.ZoTokClient;
+import com.insightzz.alertService.config.site.SiteConfigService;
 import com.insightzz.alertService.dto.BotRequest;
 import com.insightzz.alertService.dto.ZoTokMessageRequest;
 import com.insightzz.alertService.entity.BotConfigurationEntity;
@@ -18,7 +19,7 @@ import java.util.Map;
 /**
  * The one place the processors send a WhatsApp message (F5, D-007, CONTRACTS 6).
  * <p>
- * Per product + location, {@link AlertProviderProperties} picks the provider:
+ * Per product + location, {@link SiteConfigService} picks the provider (database, else properties; F19a):
  * <ul>
  *   <li>ZOTOC (default): the same {@link ZoTokMessageRequest} as before F5 (bot code, channel, variables,
  *       sessionId) goes to {@link ZoTokClient#sendMessage}; its exceptions propagate exactly as before.</li>
@@ -32,7 +33,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AlertSender {
 
-    private final AlertProviderProperties providers;
+    private final SiteConfigService siteConfig;
     private final ZoTokClient zoTokClient;
     private final AlertNotifier alertNotifier;
 
@@ -47,12 +48,12 @@ public class AlertSender {
      * @param variables the variables both providers get (CONTRACTS 5)
      */
     /**
-     * F18: true when {@code alerts.provider.<product>.<location>} resolves to META. The callers then skip the
+     * F18: true when the site is on META ({@link SiteConfigService#provider}). The callers then skip the
      * bot_configuration lookup (a META site needs no row); on ZOTOC they look it up exactly as before.
      * Use the same location as the {@link #send} that follows.
      */
     public boolean usesMeta(ProductType product, String location) {
-        return providers.providerFor(product, location) == AlertProvider.META;
+        return siteConfig.provider(product, location) == AlertProvider.META;
     }
 
     public void send(NotificationKind kind,
@@ -64,9 +65,9 @@ public class AlertSender {
                      String toPhone,
                      Map<String, Object> variables) {
 
-        AlertProvider provider = providers.providerFor(product, location);
-
-        if (provider == AlertProvider.META) {
+        // bot == null: usesMeta() said META a moment ago. The configuration can change between the two calls now
+        // (F19a), and ZOTOC cannot send without a bot row, so the first answer stands.
+        if (bot == null || siteConfig.provider(product, location) == AlertProvider.META) {
             sendViaMeta(kind, product, location, alertId, toPhone, variables);
             return;
         }

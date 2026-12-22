@@ -3,9 +3,11 @@ package com.insightzz.alertService.whatsapp.meta;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.insightzz.alertService.whatsapp.api.AlertNotifier;
+import com.insightzz.alertService.whatsapp.api.AlertRouting;
 import com.insightzz.alertService.whatsapp.api.ButtonAction;
 import com.insightzz.alertService.whatsapp.api.Notification;
 import com.insightzz.alertService.whatsapp.api.SendResult;
+import com.insightzz.alertService.whatsapp.config.PropertiesAlertRouting;
 import com.insightzz.alertService.whatsapp.config.WhatsAppProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,11 +35,19 @@ public class MetaWhatsAppSender implements AlertNotifier {
     private static final Logger log = LoggerFactory.getLogger(MetaWhatsAppSender.class);
 
     private final WhatsAppProperties properties;
+    private final AlertRouting routing;
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
 
+    /** Recipients and templates from the whatsapp.* properties only. */
     public MetaWhatsAppSender(WhatsAppProperties properties, RestClient restClient, ObjectMapper objectMapper) {
+        this(properties, new PropertiesAlertRouting(properties), restClient, objectMapper);
+    }
+
+    public MetaWhatsAppSender(WhatsAppProperties properties, AlertRouting routing, RestClient restClient,
+                              ObjectMapper objectMapper) {
         this.properties = properties;
+        this.routing = routing;
         this.restClient = restClient;
         this.objectMapper = objectMapper;
     }
@@ -73,10 +83,10 @@ public class MetaWhatsAppSender implements AlertNotifier {
     }
 
     private SendResult sendAlert(Notification n) {
-        String template = properties.templateFor(n.product(), n.kind().name());
-        if (isBlank(template)) {
+        AlertRouting.Template template = routing.template(n.product(), n.kind(), n.location());
+        if (template == null) {
             return SendResult.failure("WhatsApp not configured: whatsapp.templates."
-                    + key(n.product()) + "." + key(n.kind().name()) + " is not set");
+                    + key(n.product()) + "." + key(n.kind().name()) + " is not set and whatsapp_template has no row");
         }
         String imageUrl = MetaMessages.text(n, "defectImageUrl");
         if (imageUrl == null) {
@@ -88,7 +98,7 @@ public class MetaWhatsAppSender implements AlertNotifier {
 
         List<String> recipients = recipientsFor(n);
         if (recipients.isEmpty()) {
-            return SendResult.failure("WhatsApp not configured: no recipients in whatsapp.recipients."
+            return SendResult.failure("WhatsApp not configured: no recipients in alert_site_contact or whatsapp.recipients."
                     + key(n.product()) + "." + key(n.location()));
         }
 
@@ -99,7 +109,7 @@ public class MetaWhatsAppSender implements AlertNotifier {
         List<String> errors = new ArrayList<>();
         for (String to : recipients) {
             Map<String, Object> body = MetaMessages.templateMessage(
-                    to, template, properties.getTemplateLanguage(), imageUrl, params, payloads);
+                    to, template.name(), template.language(), imageUrl, params, payloads);
             Attempt a = post(body);
             if (a.messageId != null) {
                 ids.add(a.messageId);
@@ -132,7 +142,7 @@ public class MetaWhatsAppSender implements AlertNotifier {
     private List<String> recipientsFor(Notification n) {
         List<String> raw = !isBlank(n.toPhone())
                 ? List.of(n.toPhone())
-                : properties.recipientsFor(n.product(), n.location());
+                : routing.recipients(n.product(), n.location(), n.kind());
         Set<String> out = new LinkedHashSet<>();
         for (String p : raw) {
             String d = MetaMessages.normalizePhone(p);

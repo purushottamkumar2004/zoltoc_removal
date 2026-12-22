@@ -2,6 +2,7 @@ package com.insightzz.alertService.whatsapp.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.insightzz.alertService.whatsapp.api.AlertNotifier;
+import com.insightzz.alertService.whatsapp.api.AlertRouting;
 import com.insightzz.alertService.whatsapp.api.ButtonActionListener;
 import com.insightzz.alertService.whatsapp.meta.MetaWhatsAppSender;
 import com.insightzz.alertService.whatsapp.webhook.WebhookEventProcessor;
@@ -23,6 +24,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * backend's provider switch (F5) does. Creating it needs no config, so the app starts with no
  * whatsapp.* key set.
  *
+ * <p>Recipients and templates come from the backend's {@link AlertRouting} bean (SiteConfigService, F19a);
+ * without one, from the whatsapp.* properties.
+ *
  * <p>Also the webhook's event processor (F4). Its executor is private to the module on purpose: an
  * {@code Executor} bean would replace Spring Boot's default task executor for the whole app.
  * The {@link ButtonActionListener} (backend, F5) is looked up per tap, so the app starts without one.
@@ -34,6 +38,7 @@ public class WhatsAppConfiguration {
     @Bean
     public AlertNotifier metaAlertNotifier(
             WhatsAppProperties properties,
+            ObjectProvider<AlertRouting> routing,
             ObjectProvider<RestClient.Builder> builders,
             ObjectProvider<ObjectMapper> objectMappers) {
 
@@ -46,7 +51,8 @@ public class WhatsAppConfiguration {
                 .requestFactory(factory)
                 .build();
 
-        return new MetaWhatsAppSender(properties, restClient,
+        return new MetaWhatsAppSender(properties,
+                routing.getIfAvailable(() -> new PropertiesAlertRouting(properties)), restClient,
                 objectMappers.getIfAvailable(ObjectMapper::new));
     }
 
