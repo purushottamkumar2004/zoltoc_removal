@@ -152,4 +152,3 @@ At the switch-over: `alerts.scheduling.enabled=true` and the real Baga list, in 
   starting again.
 - From F19a on, switching a site between META and ZOTOC (and rollback) means changing
   `alert_site.provider`; the `alerts.provider.*` property is only the fallback until F19c.
-\n
