@@ -53,4 +53,5 @@ Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` =
 | F19a | BACKEND | Flyway + config tables (V2) + seed (V3) + SiteConfigService (snapshot in memory, background refresh) + properties fallback | in review: VERIFY 1 = changes needed (connection-pool stall, provider-change log) |
 | F19b | BACKEND | Admin API (sites, contacts, site contacts, templates), validation, config_audit writes, immediate refresh after a write, alert_site.status (PAUSED/DISABLED) handling, alert_action_log | open, after F19a |
 | F19c | BACKEND | Seed Baga contacts, remove properties fallback, SITE_NOT_CONFIGURED handling, ddl-auto=validate, Flyway script for the F23 indexes | open, after F19b |
+| META-2 | OWNER | New WhatsApp Business Account under verified "Insightzz": app, number, system user, token, templates, webhook, payment (D-024, DEPLOYMENTS checklist) | open, BLOCKS go-live |
 
