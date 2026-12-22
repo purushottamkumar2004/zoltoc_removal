@@ -64,14 +64,27 @@ Rows today: 1 CONVEYOR UTCL-Dhar, 2 CONVEYOR UTCL-Dalla, 3 DPC UTCL-Baga (all bo
 - `alert_master`: id, alert_id (unique), product, project_location, status, created_at, updated_at.
 - `zotok_token`: cached Zotoc login token (removed with Zotoc, F11).
 
-### 1.5 Plant-side / sync tables seen in the same dump (to confirm who writes them)
+### 1.5 Tables written by other services (not by the alert service)
+The alert service code never reads or writes these two (checked 2026-12-22).
 - `dpc_defect_alert_table`: id, belt_id, create_datetime, defect_side, defect_type, image_path,
   is_data_sync bit(1), is_image_sync bit(1), plant_location, update_datetime, wheel_count.
-  Looks like the plant's DPC defect record with its upload flags.
+  Most likely written by the main server's DPC service when the plant posts its defects to
+  `/api/dpc/<site>/syncAlertDataDPCTableHandler` (CONTRACTS 12); the main server then calls the alert
+  service's create (3.1). To confirm with the main-server code.
 - `alert_table`: alert_id varchar(36) PK, conveyor_belt_id, plant, defect_type, defect_size, defect_side,
   distance, defect_image_url, status, action, action_by, created_at, action_time, completed_time,
-  closed_time, is_alert_sync tinyint, action_sender_name, action_sender_phone. Looks like the conveyor
-  plant's copy of its alerts.
+  closed_time, is_alert_sync tinyint, action_sender_name, action_sender_phone. Same shape as conveyor_alert
+  plus closed_time: most likely the conveyor alert table of an earlier version or of the main server. To confirm.
+
+### 1.5a Life of one DPC alert in the alert service (one row, updated in place)
+| Step | Table and change |
+|---|---|
+| Create (3.1) | INSERT `alert_master` (alert_id, product, location, status) and INSERT `dpc_alert` (defect fields, status sent) |
+| Operator taps a button | UPDATE the same `dpc_alert` row: action, action_by, sender name/phone, action_time, status ACTION_RECEIVED, is_alert_sync=0 |
+| Plant poll (3.3) | reads that row (plant, is_alert_sync=0, oldest action_time) |
+| Plant ACK (3.4) | UPDATE the same row: status ACTION_COMPLETED (or ACTION_FAILED), is_alert_sync=1, completed_time, feedback |
+| Reminder | UPDATE last_reminder_sent_at |
+There is no separate table for actions: the action is stored on the alert's own row.
 
 ### 1.6 Indexes needed (D-022)
 `idx_dpc_alert_pending (plant, is_alert_sync, action_time)`, `idx_conveyor_alert_pending` (same columns).
