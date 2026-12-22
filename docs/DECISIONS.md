@@ -147,4 +147,11 @@ Terms of Acceptable Use"; the portfolio was not verified (verification had been 
 mistake). Owner's decision: create a new WhatsApp Business Account under the verified portfolio "Insightzz",
 with its own app, system user, number and the same template names. All earlier Meta ids are retired.
 Code impact: configuration only (phone number id, token, App secret, verify token, webhook subscription).
+D-024 update (2026-12-22): the number's status is Banned (quality rating High, so not caused by user
+reports); stated reason: WhatsApp Business Commerce Policy / Terms of Acceptable Use. A review was requested
+and Meta confirmed the ban ("Business remains disabled"): final. The old number and account cannot be used
+or moved. Next: confirm the verified "Insightzz" portfolio has no restriction, ask Meta Business Support
+whether a new WhatsApp account there is allowed, then set it up with a new number and a complete business
+profile (display name "Insightzz", website, description, category). Fallback: onboard through a Meta
+Business Solution Provider (Cloud-API compatible, to keep code changes to configuration).
 
