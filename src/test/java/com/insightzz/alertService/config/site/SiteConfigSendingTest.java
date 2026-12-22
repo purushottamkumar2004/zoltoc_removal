@@ -5,9 +5,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.insightzz.alertService.client.ZoTokClient;
 import com.insightzz.alertService.dto.CreateAlertRequest;
 import com.insightzz.alertService.dto.CreateAlertResponse;
+import com.insightzz.alertService.dto.RaiseAlarmRequest;
 import com.insightzz.alertService.enums.ProductType;
 import com.insightzz.alertService.repository.DpcAlertRepository;
+import com.insightzz.alertService.scheduler.DpcAlertReminderScheduler;
 import com.insightzz.alertService.service.AlertService;
+import com.insightzz.alertService.whatsapp.api.ButtonAction;
+import com.insightzz.alertService.whatsapp.api.ButtonActionListener;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +30,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -36,6 +44,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
  */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:site-config-sending;MODE=MySQL;DB_CLOSE_DELAY=-1",
+        "alerts.site-config.cache-ttl=1h",   // only evictAll() refreshes here
         "alerts.provider.dpc.UTCL-Baga=META",
         "whatsapp.graph-version=v27.0", "whatsapp.phone-number-id=1", "whatsapp.token=test",
         "whatsapp.templates.dpc.new-alert=props_template",
@@ -80,6 +89,12 @@ class SiteConfigSendingTest {
     ObjectMapper mapper;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    EntityManagerFactory entityManagerFactory;
+    @Autowired
+    ButtonActionListener buttons;
+    @Autowired
+    DpcAlertReminderScheduler reminders;
 
     @BeforeEach
     void clear() {
@@ -113,6 +128,7 @@ class SiteConfigSendingTest {
         contact(site.getId(), "919800000004", true, true, false);   // no alerts
         templates.save(WhatsAppTemplateEntity.builder().productCode("DPC").kind("NEW_ALERT").siteId(site.getId())
                 .templateName("manighar_alert").language("hi").build());
+        service.evictAll();
 
         create("Manighar");
 
@@ -123,11 +139,39 @@ class SiteConfigSendingTest {
         verifyNoInteractions(zoTokClient);
     }
 
-    /** The read fails inside createAlert's transaction: the alert must still be stored and sent. */
+    /** Create, plant poll, button tap, ACK and reminder: none of them reads the configuration tables. */
+    @Test
+    void requestPathNeverReadsTheConfigurationTables() {
+        Statistics stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        stats.setStatisticsEnabled(true);
+        stats.clear();
+
+        String alertId = create("UTCL-Baga").getAlertId();
+        alertService.pendingRaiseAlarm(ProductType.DPC, "UTCL-Baga");
+        buttons.onButtonAction(new ButtonAction(alertId, ButtonAction.RAISE_ALARM, "Ravi", "919000000001"));
+        RaiseAlarmRequest ack = new RaiseAlarmRequest();
+        ack.setAlertId(alertId);
+        ack.setStatus("SUCCESS");
+        alertService.raiseAlarm(ack);
+        String due = create("UTCL-Baga").getAlertId();
+        jdbc.update("UPDATE dpc_alert SET created_at = ? WHERE alert_id = ?", LocalDateTime.now().minusHours(5), due);
+        reminders.resendPendingDpcAlerts();
+
+        assertThat(SENT.size()).isGreaterThanOrEqualTo(5);   // 2 alerts, ACK of the tap, 2 follow-ups
+        assertThat(dpcAlerts.findByAlertId(due).orElseThrow().getLastReminderSentAt()).isNotNull();
+        assertThat(stats.getQueries()).isNotEmpty().noneMatch(q -> q.contains("config.site")
+                || q.matches("(?s).*(AlertSite|AlertContact|AlertProduct|WhatsAppTemplate|WhatsAppAccount).*"));
+        for (Class<?> e : List.of(AlertSiteEntity.class, AlertSiteContactEntity.class, WhatsAppTemplateEntity.class)) {
+            assertThat(stats.getEntityStatistics(e.getName()).getLoadCount()).as(e.getSimpleName()).isZero();
+        }
+    }
+
+    /** The configuration can no longer be read: the alert must still be stored and sent. */
     @Test
     @DirtiesContext
     void failedConfigurationReadNeverLosesTheAlert() {
         jdbc.execute("DROP TABLE alert_site");
+        service.evictAll();
 
         CreateAlertResponse response = create("UTCL-Baga");
 

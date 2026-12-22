@@ -150,7 +150,9 @@ id, entity, entity_id, action (CREATE/UPDATE/DISABLE), changed_by, changed_at, b
 ### 2.7 How the service uses it
 - One `SiteConfigService` replaces the three lookups that read properties today
   (`AlertProviderProperties.providerFor`, `WhatsAppProperties.recipientsFor`, `.templateFor`).
-- In-memory cache (Caffeine), refreshed every 60 s and evicted at once by admin API writes.
+- The whole configuration is one immutable snapshot in memory: read at startup, again every 60 s on a background
+  thread, and at once after an admin API write. Requests never read it from the database (a second connection per
+  request blocked the pool under simultaneous alerts, F19a VERIFY 1), so there is no Caffeine cache.
 - Unknown or disabled site in `/internal/create`: alert is stored, nothing sent, logged as
   `SITE_NOT_CONFIGURED`, counted in a metric (a misconfigured site must be visible, not silent).
 - Admin API (Swagger, `/api/admin/...`): products, sites, contacts, site contacts, templates;

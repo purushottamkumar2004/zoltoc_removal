@@ -101,7 +101,7 @@ class SiteConfigMigrationTest {
 
     @Test
     void templatesSeededWithTheParametersMetaMessagesFills() {
-        List<WhatsAppTemplateEntity> rows = templates.findActive("DPC", null);
+        List<WhatsAppTemplateEntity> rows = templates.findByActiveTrueOrderById();
         assertThat(rows).extracting(t -> t.getKind() + " " + t.getTemplateName() + " " + t.getLanguage() + " " + t.getParamMapping())
                 .containsExactly(
                         "NEW_ALERT dpc_defect_alert en [\"plant\",\"defectType\",\"defectSide\",\"wheelNo\",\"time\"]",

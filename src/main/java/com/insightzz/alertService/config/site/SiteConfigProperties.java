@@ -8,9 +8,9 @@ import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 
 /**
- * {@code alerts.site-config.cache-ttl} (F19a): how long a site's settings are served from memory before they
- * are read from the database again, e.g. {@code 60s}, {@code 5m}; a plain number is seconds.
- * Missing, zero or negative means 60 seconds (the cache cannot be switched off).
+ * {@code alerts.site-config.cache-ttl} (F19a): how often the site configuration in memory is read again from
+ * the database, e.g. {@code 60s}, {@code 5m}; a plain number is seconds.
+ * Missing, zero or negative means 60 seconds.
  */
 @Component
 @ConfigurationProperties(prefix = "alerts.site-config")
