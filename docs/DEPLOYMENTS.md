@@ -140,3 +140,16 @@ If the Windows service starts in another folder, add
 `--spring.config.additional-location=file:C:/Microservices/AlertMeta/config/` to its java command.
 At the switch-over: `alerts.scheduling.enabled=true` and the real Baga list, in the jar or in this file.
 
+
+
+## Database migrations (Flyway, from F19a)
+- Before the first start of a version with new Flyway scripts: take a backup of the alert service database.
+- The DB user needs CREATE, ALTER, INDEX and REFERENCES rights (plus the usual SELECT/INSERT/UPDATE/DELETE).
+- First start: Flyway baselines the existing tables as version 1 and runs V2 (config tables), V3 (seed).
+  The old tables are not changed; the old service on 8092 keeps working on the migrated database.
+- If a script fails, it rolls back, but Flyway records the failure and blocks every later start.
+  Fix the cause, then run `flyway repair` (or delete the failed row in `flyway_schema_history`) before
+  starting again.
+- From F19a on, switching a site between META and ZOTOC (and rollback) means changing
+  `alert_site.provider`; the `alerts.provider.*` property is only the fallback until F19c.
+\n
