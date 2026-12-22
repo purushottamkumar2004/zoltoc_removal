@@ -50,4 +50,5 @@ Status in the first cell: `F<n>` = open; `F<n> (DONE, PR #<n>: <test counts>)` =
 | R-v0.3 | You | DPC go-live version: F3-F6, F12, F14, F15; 146 tests pass; all sites still ZOTOC | tag v0.3 on 3677a9a (2026-12-11); not deployed yet (F7) |
 | F23 | BACKEND | In-memory "nothing pending" flag + `openAlerts` in the poll response + `@Index` on dpc_alert/conveyor_alert (D-022) | open |
 | SP-1 | PLANT | Smart polling in `data_sync.py`: poll only while `openAlerts` > 0, 5-min safety poll (D-022) | open, after F23 |
+| F19 | BACKEND | Site configuration in the database: products, sites, contacts, templates, WhatsApp accounts, audit; admin API; cache; Flyway (D-023, DATABASE.md 2) | open, before Baga go-live |
 

@@ -134,3 +134,9 @@ of the plant's alerts still waiting) is 0. Safety poll every 5 min; one poll at 
 10 min without a response. `openAlerts` is part of F23; the plant change is a plant-chat task after F23.
 F24 (push) kept in reserve. F23 relies on one running copy of the service.
 
+## D-023 (2026-12-22): site configuration in the database, built for 300 sites
+Sites, people, templates and the provider per site move from application.properties to database tables
+(design: DATABASE.md section 2). Adding a site or a person is a data change through the admin API, with no
+rebuild or restart. Global Meta settings (token, App secret, graph version) stay in properties. Schema
+changes go through Flyway. Replaces the narrower F19 (recipients only). WebSocket stays parked (D-022).
+
