@@ -152,3 +152,25 @@ At the switch-over: `alerts.scheduling.enabled=true` and the real Baga list, in 
   starting again.
 - From F19a on, switching a site between META and ZOTOC (and rollback) means changing
   `alert_site.provider`; the `alerts.provider.*` property is only the fallback until F19c.
+
+## New Meta account under "Insightzz" (D-024): setup checklist
+The ids, number and token from the disabled account (2037221330291327 / 1458340350702465) no longer work.
+1. App: developers.facebook.com, Create app, type Business, business portfolio **Insightzz**; add the
+   WhatsApp product. Settings > Basic: app icon 1024x1024, privacy policy URL, category, App secret.
+2. WhatsApp Business Account under Insightzz (created with the WhatsApp product, or Business Settings >
+   Accounts > WhatsApp accounts). Business profile: description, website, email, category.
+3. Phone number: a number not active on the WhatsApp app; display name matching "Insightzz" (Meta reviews
+   it); confirm by SMS/voice; set the two-step PIN and register it for the Cloud API
+   (`POST /{phone-number-id}/register` with `messaging_product=whatsapp` and the PIN).
+4. Payment method on the WhatsApp account.
+5. System user (Business Settings > Users > System users, admin), assign the app and the WhatsApp account
+   with full control, generate a never-expiring token with whatsapp_business_messaging and
+   whatsapp_business_management.
+6. Templates (Utility, en): `dpc_defect_alert` and `dpc_defect_realert`, exactly as CONTRACTS 5.
+7. Webhook: callback `https://insightzz-analytics.com:8082/whatsapp/webhook` (or a tunnel for a local test),
+   verify token, subscribe the `messages` field, then `POST /{waba-id}/subscribed_apps` with the token.
+8. Publish the app (Live), so real users' taps reach the webhook.
+9. Warm-up: first only internal testers who agreed to receive alerts, then Baga's staff, then more sites.
+10. Service: new values in application.properties (whatsapp.phone-number-id, whatsapp.token,
+    whatsapp.app-secret, whatsapp.verify-token) and in the `whatsapp_account` seed (F19).
+

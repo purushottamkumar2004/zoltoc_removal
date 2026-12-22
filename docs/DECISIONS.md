@@ -140,3 +140,11 @@ Sites, people, templates and the provider per site move from application.propert
 rebuild or restart. Global Meta settings (token, App secret, graph version) stay in properties. Schema
 changes go through Flyway. Replaces the narrower F19 (recipients only). WebSocket stays parked (D-022).
 
+## D-024 (2026-12-22): new WhatsApp Business Account under the verified portfolio "Insightzz"
+Meta disabled the business portfolio "Insightzzaiml" (1164608136538153) and its WhatsApp Business Account
+2037221330291327 (number +91 73910 11519, phone number id 1458340350702465) on 2026-12-17 for "breach of
+Terms of Acceptable Use"; the portfolio was not verified (verification had been done on "Insightzz" by
+mistake). Owner's decision: create a new WhatsApp Business Account under the verified portfolio "Insightzz",
+with its own app, system user, number and the same template names. All earlier Meta ids are retired.
+Code impact: configuration only (phone number id, token, App secret, verify token, webhook subscription).
+
