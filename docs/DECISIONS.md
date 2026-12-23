@@ -154,4 +154,10 @@ or moved. Next: confirm the verified "Insightzz" portfolio has no restriction, a
 whether a new WhatsApp account there is allowed, then set it up with a new number and a complete business
 profile (display name "Insightzz", website, description, category). Fallback: onboard through a Meta
 Business Solution Provider (Cloud-API compatible, to keep code changes to configuration).
+D-024 correction (2026-12-23): the disabled portfolio "Insightzzaiml" (1164608136538153) IS the verified one:
+legal name MLIT-18 TECHNOLOGY PRIVATE LIMITED, website insightzz.com, verified 17 Dec 2026 (same day as the
+ban), created 3 Dec 2026. The other portfolio "Insightzz" is NOT verified. Plan: verify "Insightzz" with the
+same company documents, make insightzz.com show the legal name, a privacy policy and a contact email, then
+create the new WhatsApp account there (new number, display name "Insightzz"). Fallback: a Meta Business
+Solution Provider. Also subscribe the new app's webhook to `account_update` (enforcement notices).
 
